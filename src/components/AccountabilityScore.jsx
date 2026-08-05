@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Shield, TrendingUp, Clock, Zap } from 'lucide-react';
+import { Shield, TrendingUp, Clock, Zap, Info } from 'lucide-react';
 
 export default function AccountabilityScore({ habits, checkins, today, isLoading }) {
   const score = useMemo(() => {
@@ -106,9 +106,15 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 mb-1 group relative">
             <Shield className="w-4 h-4 text-emerald-500" />
             <span className="text-sm font-bold text-stone-700 dark:text-stone-300">Accountability Score</span>
+            <Info className="w-3.5 h-3.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-help transition-colors" />
+            <div className="absolute left-0 bottom-full mb-2 w-60 p-3 bg-stone-900 dark:bg-stone-800 text-stone-200 text-[11px] leading-relaxed font-medium rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl border border-stone-800 dark:border-stone-700">
+              <p className="mb-1.5"><strong className="text-teal-400">50% Consistency:</strong> Base completion rate.</p>
+              <p className="mb-1.5"><strong className="text-amber-400">30% Streak Power:</strong> Reward for chaining days.</p>
+              <p><strong className="text-sky-400">20% Recovery:</strong> Bouncing back from skips.</p>
+            </div>
           </div>
           <p className="text-2xl font-black text-stone-800 dark:text-white">{score.overall}/100</p>
           <p className="text-[10px] font-medium text-stone-400">{score.totalDays} days tracked</p>

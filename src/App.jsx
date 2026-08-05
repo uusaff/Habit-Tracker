@@ -289,10 +289,19 @@ export default function HabitTracker() {
   }, []);
 
   // Time & Greeting
-  const hour = new Date().getHours();
-  let greeting = 'Good Evening';
-  if (hour < 12) greeting = 'Good Morning';
-  else if (hour < 18) greeting = 'Good Afternoon';
+  const [greeting, setGreeting] = useState('Welcome');
+  
+  useEffect(() => {
+    const updateGreeting = () => {
+      const hour = new Date().getHours();
+      if (hour >= 5 && hour < 12) setGreeting('Good Morning');
+      else if (hour >= 12 && hour < 18) setGreeting('Good Afternoon');
+      else setGreeting('Good Evening');
+    };
+    updateGreeting();
+    const interval = setInterval(updateGreeting, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, []);
 
   // Memoized Dates & Logic
   const weekDates = useMemo(() => getWeekDates(), []);
@@ -586,18 +595,18 @@ export default function HabitTracker() {
                     <p className="text-xs sm:text-sm font-medium text-stone-500">{xpToNext} XP to next</p>
                   </div>
                   <div className="h-2.5 sm:h-3 w-full bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden">
-                    <motion.div initial={{ width: 0 }} whileInView={{ width: `${xpProgress}%` }} transition={{ duration: 1 }} className="h-full rounded-full bg-gradient-to-r from-purple-400 to-pink-500" />
+                    <motion.div initial={{ width: 0 }} whileInView={{ width: `${xpProgress}%` }} transition={{ duration: 1 }} className="h-full rounded-full bg-gradient-to-r from-teal-400 to-emerald-500" />
                   </div>
                 </div>
               </GlassCard>
 
               {/* Action Buttons */}
-              <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                <button onClick={() => setShowAddForm(true)} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 sm:gap-2 hover:border-stone-300 dark:hover:border-stone-700 transition-colors shadow-sm">
-                  <span className="text-sm font-bold text-teal-600 dark:text-teal-400">Add Habit</span>
+              <div className="flex flex-row lg:flex-col items-center lg:items-end justify-center gap-3 shrink-0">
+                <button onClick={() => setShowAddForm(true)} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-teal-500 text-white font-bold hover:bg-teal-600 shadow-sm shadow-teal-500/20 transition-all flex items-center justify-center gap-2 w-full lg:w-auto">
+                  <Plus className="w-4 h-4" /> Add Habit
                 </button>
-                <button onClick={() => setShowPrintModal(true)} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 sm:gap-2 hover:border-stone-300 dark:hover:border-stone-700 transition-colors shadow-sm">
-                  <span className="text-sm font-bold text-stone-600 dark:text-stone-400">Print</span>
+                <button onClick={() => setShowPrintModal(true)} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 font-bold hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors shadow-sm flex items-center justify-center gap-2 w-full lg:w-auto">
+                  <Printer className="w-4 h-4" /> Print
                 </button>
               </div>
             </div>
@@ -790,7 +799,7 @@ export default function HabitTracker() {
 
           {/* 6. ANALYTICS DASHBOARD */}
           <ScrollSection id="analytics">
-            <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2"><BarChart2 className="w-5 h-5 sm:w-6 sm:h-6 text-sky-500" /> Analytics</h2>
+            <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2 -ml-1"><BarChart2 className="w-5 h-5 sm:w-6 sm:h-6 text-sky-500" /> Analytics</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {/* Weekly Bar Chart */}
               <GlassCard className="p-4 sm:p-6 h-64 sm:h-80 flex flex-col">
