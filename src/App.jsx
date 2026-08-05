@@ -10,7 +10,7 @@ import {
   Quote as QuoteIcon, Flame, User, Calendar, Edit3, X,
   Award, Target, Sun, Printer, Minus, Settings, BarChart2,
   Zap, Trophy, Sparkles, ChevronRight, ChevronLeft, Activity, LogOut,
-  Shield, Share2, Webhook, AlertCircle
+  Shield, Share2, Webhook, AlertCircle, ArrowRight
 } from 'lucide-react';
 import { useFirestoreSync } from './hooks/useFirestoreSync';
 import { usePatternDetection } from './hooks/usePatternDetection';
@@ -251,6 +251,14 @@ export default function HabitTracker() {
 
   const { webhooks, addWebhook, removeWebhook, testWebhook, lastResult, events, setLastResult } = useWebhooks();
 
+  useEffect(() => {
+    if (showProfileForm && profile) {
+      setPName(profile.name || '');
+      setPAge(profile.age || '');
+      setPWeight(profile.weight || '');
+    }
+  }, [showProfileForm, profile]);
+
   // Handle Theme Toggle
   useEffect(() => {
     const root = window.document.documentElement;
@@ -490,11 +498,18 @@ export default function HabitTracker() {
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              <button onClick={() => setShowProfileForm(true)} className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm hover:border-stone-300 transition-colors">
-                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-r from-purple-400 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
-                  {profile.name ? profile.name[0].toUpperCase() : <User className="w-3 h-3" />}
-                </div>
-                <span className="font-semibold text-sm hidden sm:block">{profile.name || 'Setup Profile'}</span>
+              <button onClick={() => setShowProfileForm(true)} className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm hover:bg-stone-200 dark:hover:bg-stone-800 transition-colors group">
+                {!profile.name ? (
+                  <>
+                    <ArrowRight className="w-5 h-5 text-rose-500" />
+                    <span className="font-bold text-sm text-stone-700 dark:text-stone-200">Add details</span>
+                  </>
+                ) : (
+                  <>
+                    <User className="w-4 h-4 text-stone-500 group-hover:text-stone-700 dark:text-stone-400 dark:group-hover:text-stone-200 transition-colors sm:hidden" />
+                    <span className="font-bold text-sm text-stone-700 dark:text-stone-200 hidden sm:block">View/edit your info</span>
+                  </>
+                )}
               </button>
             </div>
           </header>
@@ -1191,7 +1206,7 @@ export const CinematicBackground = ({ theme = 'light' }) => {
       >
         <source src="/cropped_video.mp4" type="video/mp4" />
       </video>
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-[40px] backdrop-grayscale -z-10 pointer-events-none" />
+      <div className={`fixed inset-0 backdrop-blur-[40px] backdrop-grayscale -z-10 pointer-events-none transition-colors duration-700 ${theme === 'dark' ? 'bg-black/40' : 'bg-white/70'}`} />
     </>
   );
 };

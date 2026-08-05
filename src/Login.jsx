@@ -1,12 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { auth, googleProvider } from './firebase';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
-import { Sun, Moon, ArrowRight } from 'lucide-react';
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signInWithPopup, 
+  sendPasswordResetEmail,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence
+} from 'firebase/auth';
+import { Sun, Moon, ArrowRight, Eye, EyeOff, Mail, Lock } from 'lucide-react';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'light';
@@ -35,9 +47,12 @@ export default function LoginScreen() {
   const handleAuth = async (e) => {
     e.preventDefault();
     setAuthError('');
+    setAuthMessage('');
     setIsSubmitting(true);
     try {
       if (isLogin) {
+        const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+        await setPersistence(auth, persistenceType);
         await signInWithEmailAndPassword(auth, email, password);
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
@@ -55,6 +70,32 @@ export default function LoginScreen() {
         setAuthError("Too many attempts. Please try again later.");
       } else {
         setAuthError("An unexpected error occurred. Please try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!email) {
+      setAuthError("Please enter your email address first.");
+      return;
+    }
+    setAuthError('');
+    setAuthMessage('');
+    setIsSubmitting(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setAuthMessage('Password reset email sent! Check your inbox.');
+      setIsResettingPassword(false);
+    } catch (error) {
+      if (error.code === 'auth/user-not-found') {
+        setAuthError("No account found with that email address.");
+      } else if (error.code === 'auth/invalid-email') {
+        setAuthError("Please enter a valid email address.");
+      } else {
+        setAuthError("Failed to send reset email. Please try again.");
       }
     } finally {
       setIsSubmitting(false);
@@ -79,7 +120,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <div className="min-h-screen relative font-sans selection:bg-teal-500/30 overflow-y-auto bg-stone-950">
+    <div className="min-h-screen relative font-sans selection:bg-teal-500/30 overflow-y-auto bg-stone-50 dark:bg-stone-950 transition-colors duration-700">
       
       {/* Background Video */}
       <video
@@ -92,38 +133,41 @@ export default function LoginScreen() {
         <source src="/cropped_video.mp4" type="video/mp4" />
       </video>
 
+      {/* Global Background Overlay for Light/Dark Mode */}
+      <div className={`fixed inset-0 backdrop-blur-[40px] backdrop-grayscale z-0 pointer-events-none transition-colors duration-700 ${theme === 'dark' ? 'bg-black/40' : 'bg-white/80'}`} />
+
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen flex flex-col md:flex-row">
         
         {/* Left Column: Brand & Copy */}
-        <div className="w-full md:w-5/12 bg-black/20 backdrop-blur-[20px] text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between border-r border-white/10 min-h-[50vh] md:min-h-screen">
+        <div className="w-full md:w-5/12 text-stone-900 dark:text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between border-r border-stone-200 dark:border-white/10 min-h-[50vh] md:min-h-screen">
           <div>
-            <div className="font-extrabold text-xl tracking-tight mb-16 md:mb-32 text-stone-100">
+            <div className="font-extrabold text-xl tracking-tight mb-16 md:mb-32 text-stone-900 dark:text-stone-100 transition-colors">
               USAF's Tracker
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight mb-6 font-serif text-white">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight mb-6 font-serif text-stone-900 dark:text-white transition-colors">
               Design your future.
             </h1>
-            <p className="text-stone-300 text-lg font-medium leading-relaxed max-w-sm">
+            <p className="text-stone-600 dark:text-stone-300 text-lg font-medium leading-relaxed max-w-sm transition-colors">
               Whether you're writing code, lifting weights, or studying algorithms, track it all in a workspace that respects your focus.
             </p>
           </div>
 
           <div className="mt-16 md:mt-0">
-            <div className="text-xs font-mono text-stone-400 uppercase tracking-widest mb-4">
+            <div className="text-xs font-mono text-stone-500 dark:text-stone-300 uppercase tracking-widest mb-4 transition-colors leading-relaxed block overflow-visible">
               Core Principles
             </div>
-            <ul className="space-y-3 text-stone-200 text-sm font-medium">
+            <ul className="space-y-4 text-stone-900 dark:text-white text-base font-medium transition-colors">
               <li className="flex items-center gap-3">
-                <ArrowRight className="w-4 h-4 text-teal-400"/>
+                <ArrowRight className="w-5 h-5 text-stone-900 dark:text-white transition-colors"/>
                 Frictionless Logging
               </li>
               <li className="flex items-center gap-3">
-                <ArrowRight className="w-4 h-4 text-teal-400"/>
+                <ArrowRight className="w-5 h-5 text-stone-900 dark:text-white transition-colors"/>
                 Unbreakable Streaks
               </li>
               <li className="flex items-center gap-3">
-                <ArrowRight className="w-4 h-4 text-teal-400"/>
+                <ArrowRight className="w-5 h-5 text-stone-900 dark:text-white transition-colors"/>
                 Deep Analytics
               </li>
             </ul>
@@ -131,90 +175,151 @@ export default function LoginScreen() {
         </div>
 
         {/* Right Column: Auth Form */}
-        <div className="flex-1 flex items-center justify-center p-8 sm:p-12 relative bg-black/20 backdrop-blur-[20px] backdrop-grayscale min-h-[50vh] md:min-h-screen">
+        <div className="flex-1 flex items-center justify-center p-8 sm:p-12 relative min-h-[50vh] md:min-h-screen">
           
           {/* Top Right Controls */}
           <div className="absolute top-6 right-6 flex items-center gap-6">
-            <a href="https://github.com/uusaff" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-stone-300 hover:text-white transition-colors">
+            <a href="https://github.com/uusaff" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-colors flex items-center gap-2">
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.379.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.161 22 16.416 22 12c0-5.523-4.477-10-10-10z" />
+              </svg>
               GitHub
             </a>
-            <button onClick={toggleTheme} className="text-stone-300 hover:text-white transition-colors">
+            <button onClick={toggleTheme} className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-colors">
               {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
             </button>
           </div>
 
-          <div className="w-full max-w-[380px]">
+          <div className="w-full max-w-[380px] mx-auto">
             <div className="mb-8">
-              <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2 tracking-tight">
-                {isLogin ? 'Welcome back.' : 'Create an account.'}
+              <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white mb-2 tracking-tight transition-colors">
+                {isResettingPassword ? 'Reset Password.' : isLogin ? 'Welcome back.' : 'Create an account.'}
               </h2>
-              <p className="text-stone-300 text-sm font-medium">
-                {isLogin ? 'Enter your details to continue.' : 'Start building better habits today.'}
+              <p className="text-stone-600 dark:text-stone-300 text-sm font-medium transition-colors">
+                {isResettingPassword ? 'Enter your email to receive a reset link.' : isLogin ? 'Enter your details to continue.' : 'Start building better habits today.'}
               </p>
             </div>
             
-            <form onSubmit={handleAuth} className="space-y-4">
+            <form onSubmit={isResettingPassword ? handleResetPassword : handleAuth} className="space-y-4">
               {authError && (
-                <div className="bg-rose-500/20 border border-rose-500/50 text-rose-200 text-sm font-medium px-4 py-3 rounded-lg">
+                <div className="bg-rose-50 border border-rose-200 text-rose-600 dark:bg-rose-500/20 dark:border-rose-500/50 dark:text-rose-200 text-sm font-medium px-4 py-3 rounded-lg transition-colors">
                   {authError}
+                </div>
+              )}
+              {authMessage && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-600 dark:bg-emerald-500/20 dark:border-emerald-500/50 dark:text-emerald-200 text-sm font-medium px-4 py-3 rounded-lg transition-colors">
+                  {authMessage}
                 </div>
               )}
               
               <div>
-                <label className="block text-xs font-bold text-stone-200 uppercase tracking-wide mb-1.5">
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-200 uppercase tracking-wide mb-1.5 transition-colors">
                   Email Address
                 </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="w-full px-4 py-3 rounded-lg border border-white/20 bg-white/90 focus:bg-white focus:outline-none focus:border-teal-400 transition-colors font-medium text-stone-900 placeholder-stone-500"
-                  placeholder="you@example.com"
-                />
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Mail className="w-5 h-5 text-stone-400 dark:text-stone-500 transition-colors" />
+                  </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="w-full pl-11 pr-4 py-3 rounded-lg border border-stone-300 dark:border-white/10 bg-white/80 dark:bg-[#2a2a2a] focus:bg-white dark:focus:bg-[#333333] focus:outline-none focus:border-teal-500 dark:focus:border-teal-400 transition-colors font-medium text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500"
+                    placeholder="you@example.com"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-stone-200 uppercase tracking-wide mb-1.5">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="w-full px-4 py-3 rounded-lg border border-white/20 bg-white/90 focus:bg-white focus:outline-none focus:border-teal-400 transition-colors font-medium text-stone-900 placeholder-stone-500"
-                  placeholder="••••••••"
-                />
-              </div>
+              {!isResettingPassword && (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-200 uppercase tracking-wide transition-colors">
+                      Password
+                    </label>
+                    {isLogin && (
+                      <button type="button" onClick={() => { setIsResettingPassword(true); setAuthError(''); setAuthMessage(''); }} className="text-xs font-bold text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300 transition-colors">
+                        Forgot Password?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <Lock className="w-5 h-5 text-stone-400 dark:text-stone-500 transition-colors" />
+                    </div>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="w-full pl-11 pr-11 py-3 rounded-lg border border-stone-300 dark:border-white/10 bg-white/80 dark:bg-[#2a2a2a] focus:bg-white dark:focus:bg-[#333333] focus:outline-none focus:border-teal-500 dark:focus:border-teal-400 transition-colors font-medium text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 dark:hover:text-white transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {(isLogin && !isResettingPassword) && (
+                <div className="flex items-center gap-2 mt-2">
+                  <input 
+                    type="checkbox" 
+                    id="rememberMe" 
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 rounded border-stone-300 dark:border-white/10 bg-white dark:bg-[#2a2a2a] text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 cursor-pointer transition-colors"
+                  />
+                  <label htmlFor="rememberMe" className="text-sm font-medium text-stone-600 dark:text-stone-300 cursor-pointer select-none transition-colors">
+                    Remember Me
+                  </label>
+                </div>
+              )}
               
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-white text-stone-900 font-bold py-3.5 rounded-lg hover:bg-stone-200 transition-colors flex justify-center items-center mt-6 shadow-sm disabled:opacity-50"
+                className="w-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 font-bold py-3.5 rounded-lg hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors flex justify-center items-center mt-6 shadow-sm disabled:opacity-50"
               >
                 {isSubmitting ? (
-                  <div className="w-5 h-5 border-2 border-stone-800 border-t-transparent rounded-full animate-spin" />
+                  <div className={`w-5 h-5 border-2 border-t-transparent rounded-full animate-spin ${theme === 'dark' ? 'border-stone-800' : 'border-white'}`} />
                 ) : (
-                  isLogin ? 'Sign In' : 'Create Account'
+                  isResettingPassword ? 'Send Reset Link' : isLogin ? 'Sign In' : 'Create Account'
                 )}
               </button>
+              
+              {isResettingPassword && (
+                <button
+                  type="button"
+                  onClick={() => { setIsResettingPassword(false); setAuthError(''); setAuthMessage(''); }}
+                  className="w-full text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 font-bold py-2 transition-colors flex justify-center items-center text-sm"
+                >
+                  Back to login
+                </button>
+              )}
             </form>
             
-            <div className="flex items-center gap-4 my-6">
-              <div className="h-px bg-white/20 flex-1"></div>
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Or</span>
-              <div className="h-px bg-white/20 flex-1"></div>
+            {!isResettingPassword && (
+              <>
+                <div className="flex items-center gap-4 my-6">
+              <div className="h-px bg-stone-300 dark:bg-white/60 flex-1 transition-colors"></div>
+              <span className="text-[10px] font-bold text-stone-500 dark:text-stone-300 uppercase tracking-widest transition-colors">Or</span>
+              <div className="h-px bg-stone-300 dark:bg-white/60 flex-1 transition-colors"></div>
             </div>
 
             <button
               type="button"
               onClick={handleGoogleLogin}
               disabled={googleLoading}
-              className="w-full flex items-center justify-center gap-3 bg-stone-900/80 border border-white/10 py-3.5 rounded-lg font-bold text-white hover:bg-black transition-colors shadow-sm disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-3 bg-white/50 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/20 border border-stone-300 dark:border-white/20 py-3.5 rounded-lg font-bold text-stone-900 dark:text-white transition-colors shadow-sm disabled:opacity-50"
             >
               {googleLoading ? (
-                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                 <div className={`w-5 h-5 border-2 border-t-transparent rounded-full animate-spin ${theme === 'dark' ? 'border-white/30 border-t-white' : 'border-stone-400 border-t-stone-800'}`} />
               ) : (
                 <>
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -228,15 +333,17 @@ export default function LoginScreen() {
               )}
             </button>
 
-            <p className="text-center mt-8 text-sm text-stone-400 font-medium">
-              {isLogin ? "Don't have an account? " : "Already have an account? "}
-              <button
-                onClick={() => setIsLogin(!isLogin)}
-                className="text-white font-bold hover:underline"
-              >
-                {isLogin ? 'Create one' : 'Sign in'}
-              </button>
-            </p>
+              <p className="text-center mt-8 text-sm text-stone-500 dark:text-stone-400 font-medium transition-colors">
+                {isLogin ? "Don't have an account? " : "Already have an account? "}
+                <button
+                  onClick={() => { setIsLogin(!isLogin); setAuthError(''); setAuthMessage(''); setIsResettingPassword(false); }}
+                  className="text-stone-900 dark:text-white font-bold hover:underline transition-colors"
+                >
+                  {isLogin ? 'Create one' : 'Sign in'}
+                </button>
+              </p>
+              </>
+            )}
           </div>
         </div>
       </div>
