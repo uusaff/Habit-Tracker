@@ -33,8 +33,12 @@ export function useProfile(userId) {
 
   const saveProfile = useCallback(async (data) => {
     if (!userId) return;
-    const ref = doc(db, 'users', userId);
-    await setDoc(ref, { profileData: data }, { merge: true });
+    try {
+      const ref = doc(db, 'users', userId);
+      await setDoc(ref, { profileData: data }, { merge: true });
+    } catch (err) {
+      console.error('Failed to save profile:', err);
+    }
   }, [userId]);
 
   return { profile, loading, error, saveProfile };

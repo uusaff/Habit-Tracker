@@ -4,26 +4,26 @@ import { Shield, TrendingUp, Clock, Zap } from 'lucide-react';
 
 export default function AccountabilityScore({ habits, checkins, today, isLoading }) {
   const score = useMemo(() => {
-    if (habits.length === 0 || Object.keys(checkins).length === 0) return { overall: 0, consistency: 0, streak: 0, recovery: 0, totalDays: 0 };
+    if (habits.length === 0 || !checkins || Object.keys(checkins).length === 0) return { overall: 0, consistency: 0, streak: 0, recovery: 0, totalDays: 0 };
 
     const todayKey = dateKey(today);
     let totalPossible = 0, totalChecked = 0, totalSkipped = 0;
     let currentStreakTotal = 0, longestStreak = 0;
     const habitStreaks = habits.map((h) => {
       let streak = 0, longest = 0;
-      const sortedDays = Object.keys(checkins).filter((dk) => {
-        const e = checkins[dk]?.[h.id];
+      const sortedDays = Object.keys(checkins || {}).filter((dk) => {
+        const e = (checkins || {})[dk]?.[h.id];
         return e && (e === true || e.status === 'checked' || e.status === 'skipped');
       }).sort();
       for (let i = sortedDays.length - 1; i >= 0; i--) {
-        const e = checkins[sortedDays[i]]?.[h.id];
+        const e = (checkins || {})[sortedDays[i]]?.[h.id];
         if (e && (e === true || e.status === 'checked')) streak++;
         else if (e && e.status === 'skipped') { streak++; }
         else break;
       }
       let runLen = 0;
       for (let i = 0; i < sortedDays.length; i++) {
-        const e = checkins[sortedDays[i]]?.[h.id];
+        const e = (checkins || {})[sortedDays[i]]?.[h.id];
         if (e && (e === true || e.status === 'checked')) { runLen++; longest = Math.max(longest, runLen); }
         else if (e.status === 'skipped') { runLen++; }
         else runLen = 0;
@@ -33,9 +33,9 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
 
     habitStreaks.forEach((s) => { currentStreakTotal += s.streak; longestStreak = Math.max(longestStreak, s.longest); });
 
-    const allDates = Object.keys(checkins).filter((dk) => dk <= todayKey).sort();
+    const allDates = Object.keys(checkins || {}).filter((dk) => dk <= todayKey).sort();
     allDates.forEach((dk) => {
-      const entries = checkins[dk] || {};
+      const entries = (checkins || {})[dk] || {};
       habits.forEach((h) => {
         const e = entries[h.id];
         if (!e) return;
@@ -116,7 +116,7 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
       </div>
       <div className="grid grid-cols-3 gap-2">
         {metrics.map((m) => (
-          <div key={m.label} className="text-center p-2 rounded-lg bg-white/40 dark:bg-stone-800/40 border border-stone-100 dark:border-stone-700">
+          <div key={m.label} className="text-center p-2 rounded-lg bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
             <m.icon className={`w-3.5 h-3.5 mx-auto mb-0.5 ${m.color}`} />
             <p className="text-xs font-black text-stone-800 dark:text-white">{m.value}</p>
             <p className="text-[8px] font-medium text-stone-400 uppercase tracking-wider">{m.label}</p>

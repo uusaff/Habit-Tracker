@@ -46,7 +46,7 @@ export default function ShareCard({ habits, checkins, profile, weeklySummary, cu
 
   return (
     <div>
-      <div className="bg-white/40 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700 rounded-xl p-3 sm:p-4 mb-3 font-mono text-[10px] sm:text-xs leading-relaxed text-stone-700 dark:text-stone-300 whitespace-pre-wrap">
+      <div className="bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 sm:p-4 mb-3 font-mono text-[10px] sm:text-xs leading-relaxed text-stone-700 dark:text-stone-300 whitespace-pre-wrap">
         {generateText()}
       </div>
       <button

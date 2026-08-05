@@ -33,7 +33,7 @@ export default function WebhookSettings({ webhooks, addWebhook, removeWebhook, t
       {webhooks.length > 0 && (
         <div className="space-y-2">
           {webhooks.map((wh) => (
-            <div key={wh.id} className="flex items-center justify-between p-2.5 rounded-xl bg-white/40 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700">
+            <div key={wh.id} className="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-stone-800 dark:text-white truncate">{wh.label}</p>
                 <p className="text-[10px] font-mono text-stone-400 truncate">{wh.url}</p>

@@ -98,9 +98,9 @@ function getEntry(checkins, dKey, habitId) {
   return { status: v.status || 'unchecked', note: v.note || '', value: v.value != null ? v.value : (v.status === 'checked' ? 1 : 0) };
 }
 function getLongestStreak(habitId, checkins) {
-  const keys = Object.keys(checkins);
+  const keys = Object.keys(checkins || {});
   if (keys.length === 0) return 0;
-  const start = new Date(keys.sort()[0]);
+  const start = new Date(keys.sort()[0] + 'T00:00:00');
   const end = new Date();
   let longest = 0, current = 0;
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
@@ -150,20 +150,13 @@ function exportToCSV(habits, checkins) {
 // ============================================================================
 
 const ScrollSection = ({ children, id, className = '' }) => (
-  <motion.section
-    id={id}
-    initial={{ opacity: 0, y: 40 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, margin: "-100px" }}
-    transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-    className={`w-full max-w-6xl mx-auto px-3 sm:px-6 md:px-8 py-8 sm:py-10 md:py-12 ${className}`}
-  >
+  <section id={id} className={`w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-10 py-8 sm:py-12 ${className}`}>
     {children}
-  </motion.section>
+  </section>
 );
 
 const GlassCard = ({ children, className = '', hover = true }) => (
-  <div className={`bg-white/40 dark:bg-slate-900/40 backdrop-blur-2xl border border-white/60 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] ${hover ? 'rounded-3xl transition-all duration-300 hover:shadow-[0_8px_40px_rgb(0,0,0,0.08)] dark:hover:shadow-[0_8px_40px_rgb(0,0,0,0.4)] hover:-translate-y-1' : ''} ${className}`}>
+  <div className={`bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden ${hover ? 'transition-colors hover:border-stone-300 dark:hover:border-stone-700' : ''} ${className}`}>
     {children}
   </div>
 );
@@ -212,6 +205,8 @@ export default function HabitTracker() {
   // Admin State
   const [isAdmin, setIsAdmin] = useState(null);
 
+  const [activeSection, setActiveSection] = useState('dashboard');
+
   // Authentication & Data Fetching
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -219,7 +214,10 @@ export default function HabitTracker() {
       if (currentUser) {
         getDoc(doc(db, '_admins', currentUser.uid)).then(snap => {
           setIsAdmin(snap.exists());
-        }).catch(() => setIsAdmin(false));
+        }).catch((err) => {
+          console.error("Failed to check admin status:", err);
+          setIsAdmin(false);
+        });
       } else {
         setIsAdmin(null);
       }
@@ -267,6 +265,19 @@ export default function HabitTracker() {
   useEffect(() => {
     const interval = setInterval(() => setQuoteIndex((i) => (i + 1) % QUOTES.length), 8000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          setActiveSection(entry.target.id);
+        }
+      });
+    }, { threshold: 0.3 });
+    const sections = document.querySelectorAll('section[id]');
+    sections.forEach(s => observer.observe(s));
+    return () => observer.disconnect();
   }, []);
 
   // Time & Greeting
@@ -391,9 +402,9 @@ export default function HabitTracker() {
 
   return (
     <>
-      <div className="print:hidden relative min-h-screen font-sans text-slate-800 dark:text-slate-200 selection:bg-teal-500/30 overflow-x-hidden">
+      <div className="print:hidden relative min-h-screen font-sans text-stone-800 dark:text-stone-200 bg-transparent selection:bg-teal-500/30 overflow-x-hidden">
         <CinematicBackground theme={theme} />
-
+        
         {/* Expandable Left Sidebar (now consistent across mobile & desktop) */}
         <nav className="fixed top-1/2 -translate-y-1/2 left-2 sm:left-4 md:left-6 z-50 flex items-start group">
           <GlassCard
@@ -422,7 +433,7 @@ export default function HabitTracker() {
                 key={link.id}
                 href={`#${link.id}`}
                 onClick={() => setIsNavExpanded(false)}
-                className="p-2.5 sm:p-3 rounded-2xl text-stone-500 hover:text-teal-600 dark:text-stone-400 dark:hover:text-teal-400 hover:bg-stone-100/50 dark:hover:bg-stone-800/50 transition-all flex items-center shrink-0 w-full outline-none"
+                className={`p-2.5 sm:p-3 rounded-2xl transition-all flex items-center shrink-0 w-full outline-none ${activeSection === link.id ? 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20 shadow-sm' : 'text-stone-500 hover:text-green-600 dark:text-stone-400 dark:hover:text-green-400 hover:bg-stone-100/50 dark:hover:bg-stone-800/50'}`}
               >
                 <link.icon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 mx-0" />
                 <span className={`whitespace-nowrap text-sm font-bold opacity-0 transition-all duration-300 ${isNavExpanded ? 'ml-3 opacity-100 w-auto' : 'w-0 md:group-hover:opacity-100 md:group-hover:ml-3 md:group-hover:w-auto hidden md:block'}`}>
@@ -470,24 +481,16 @@ export default function HabitTracker() {
         <main className="ml-14 sm:ml-20 md:ml-24 pb-16 sm:pb-20 md:pb-24 pt-6 sm:pt-8 md:pt-10">
           
           {/* Top Header */}
-          <header className="max-w-6xl mx-auto px-3 sm:px-6 md:px-8 mb-8 sm:mb-12 flex justify-between items-center">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-400 to-cyan-500 p-[1px]">
-                <div className="w-full h-full bg-white/20 dark:bg-black/20 rounded-xl sm:rounded-2xl backdrop-blur flex items-center justify-center">
-                  <Leaf className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                </div>
-              </div>
-              <span className="font-extrabold text-lg sm:text-xl tracking-tight hidden sm:block">Aura Tracker</span>
-            </div>
+          <header className="max-w-6xl mx-auto px-3 sm:px-6 md:px-8 mb-8 sm:mb-12 flex justify-end items-center">
             <div className="flex items-center gap-2 sm:gap-3">
               {/* Small top theme toggle — mobile only, desktop keeps the sidebar toggle */}
               <button
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="md:hidden p-2 rounded-full bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-sm text-amber-500 hover:shadow-md transition-all"
+                className="md:hidden p-2 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition-colors"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              <button onClick={() => setShowProfileForm(true)} className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-sm hover:shadow-md transition-all">
+              <button onClick={() => setShowProfileForm(true)} className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm hover:border-stone-300 transition-colors">
                 <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-r from-purple-400 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
                   {profile.name ? profile.name[0].toUpperCase() : <User className="w-3 h-3" />}
                 </div>
@@ -500,8 +503,7 @@ export default function HabitTracker() {
           <ScrollSection id="dashboard" className="pt-0">
             <div className="flex flex-col lg:flex-row gap-8 items-center">
               <div className="flex-1 space-y-6">
-                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/40 dark:bg-slate-800/50 border border-white/50 dark:border-white/10 backdrop-blur-md shadow-sm">
-                  <Calendar className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm">
                   <span className="text-sm font-medium">{today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
                 </motion.div>
                 
@@ -515,8 +517,8 @@ export default function HabitTracker() {
                 </div>
 
                 <div className="flex gap-4 pt-2 sm:pt-4">
-                  <button onClick={() => document.getElementById('habits').scrollIntoView({ behavior: 'smooth' })} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-sm sm:text-base font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center gap-2">
-                    Start Check-ins <ChevronRight className="w-4 h-4" />
+                  <button onClick={() => document.getElementById('habits').scrollIntoView({ behavior: 'smooth' })} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-sm sm:text-base font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center">
+                    Start Check-ins
                   </button>
                 </div>
               </div>
@@ -524,7 +526,7 @@ export default function HabitTracker() {
               {/* Progress Ring Hero */}
               <div className="relative w-48 h-48 sm:w-64 sm:h-64 md:w-72 md:h-72 shrink-0 flex items-center justify-center">
                 <div className="absolute inset-0 bg-gradient-to-tr from-teal-500/20 to-sky-500/20 rounded-full blur-3xl animate-pulse" />
-                <GlassCard className="absolute inset-4 rounded-full flex flex-col items-center justify-center z-10 border-white/80 dark:border-white/20">
+                <div className="absolute inset-4 flex flex-col items-center justify-center z-10">
                   <svg className="w-full h-full absolute inset-0 -rotate-90" viewBox="0 0 132 132">
                     <circle cx="66" cy="66" r="54" fill="none" stroke="currentColor" className="text-stone-200 dark:text-stone-800" strokeWidth="6" />
                     <motion.circle
@@ -550,7 +552,7 @@ export default function HabitTracker() {
                     </span>
                     <p className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400 mt-1 uppercase tracking-widest">Today's Goal</p>
                   </div>
-                </GlassCard>
+                </div>
               </div>
             </div>
           </ScrollSection>
@@ -560,9 +562,6 @@ export default function HabitTracker() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               {/* Level Card */}
               <GlassCard className="col-span-1 md:col-span-2 p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shrink-0 shadow-lg shadow-purple-500/30">
-                  <Zap className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
-                </div>
                 <div className="flex-1 w-full">
                   <div className="flex justify-between items-end mb-2">
                     <div>
@@ -579,13 +578,11 @@ export default function HabitTracker() {
 
               {/* Action Buttons */}
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                <button onClick={() => setShowAddForm(true)} className="bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border border-white/60 dark:border-white/10 rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 sm:gap-2 hover:bg-white/60 dark:hover:bg-slate-800/60 transition-all shadow-sm hover:shadow-md hover:-translate-y-1">
-                  <Plus className="w-5 h-5 sm:w-6 sm:h-6 text-teal-500" />
-                  <span className="text-xs sm:text-sm font-semibold">Add Habit</span>
+                <button onClick={() => setShowAddForm(true)} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 sm:gap-2 hover:border-stone-300 dark:hover:border-stone-700 transition-colors shadow-sm">
+                  <span className="text-sm font-bold text-teal-600 dark:text-teal-400">Add Habit</span>
                 </button>
-                <button onClick={() => setShowPrintModal(true)} className="bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border border-white/60 dark:border-white/10 rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 sm:gap-2 hover:bg-white/60 dark:hover:bg-slate-800/60 transition-all shadow-sm hover:shadow-md hover:-translate-y-1">
-                  <Printer className="w-5 h-5 sm:w-6 sm:h-6 text-stone-500 dark:text-stone-400" />
-                  <span className="text-xs sm:text-sm font-semibold">Print</span>
+                <button onClick={() => setShowPrintModal(true)} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 sm:gap-2 hover:border-stone-300 dark:hover:border-stone-700 transition-colors shadow-sm">
+                  <span className="text-sm font-bold text-stone-600 dark:text-stone-400">Print</span>
                 </button>
               </div>
             </div>
@@ -606,7 +603,7 @@ export default function HabitTracker() {
           <ScrollSection id="habits">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
               <h2 className="text-xl sm:text-3xl font-bold tracking-tight">Your Habits</h2>
-              <div className="flex bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl p-1 rounded-full border border-white/60 dark:border-white/10">
+              <div className="flex bg-stone-100 dark:bg-stone-900 p-1 rounded-lg border border-stone-200 dark:border-stone-800">
                 <button onClick={() => setViewMode('weekly')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${viewMode === 'weekly' ? 'bg-white dark:bg-stone-800 shadow-sm text-teal-600 dark:text-teal-400' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}>Weekly</button>
                 <button onClick={() => setViewMode('monthly')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${viewMode === 'monthly' ? 'bg-white dark:bg-stone-800 shadow-sm text-teal-600 dark:text-teal-400' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}>Monthly</button>
               </div>
@@ -651,7 +648,7 @@ export default function HabitTracker() {
                                     <button onClick={() => setExpandedHabitId(isExpanded ? null : habit.id)} className="text-left w-full">
                                       <p className="text-[11px] sm:text-sm font-bold text-stone-800 dark:text-stone-100 truncate">{habit.name}</p>
                                       <div className="hidden sm:flex items-center gap-2 mt-0.5">
-                                        {streak > 0 && <span className="text-[10px] font-semibold text-orange-500 flex items-center gap-0.5 bg-orange-50 dark:bg-orange-900/30 px-1.5 py-0.5 rounded"><Flame className="w-3 h-3"/> {streak}</span>}
+                                        {streak > 0 && <span className="text-[10px] font-semibold text-orange-500 flex items-center gap-0.5 bg-orange-50 dark:bg-orange-900/30 px-1.5 py-0.5 rounded">{streak} Day Streak</span>}
                                       </div>
                                     </button>
                                   </div>
@@ -755,7 +752,7 @@ export default function HabitTracker() {
           {/* 5. VICES — HABITS TO BREAK */}
           {habits.filter(h => h.type === 'negative').length > 0 && (
             <ScrollSection id="vices">
-              <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2"><Flame className="w-5 h-5 sm:w-6 sm:h-6 text-rose-500" /> Vices</h2>
+              <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6">Vices</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {habits.filter(h => h.type === 'negative').map(habit => {
                   const color = COLORS[habit.color] || COLORS.rose;
@@ -853,7 +850,7 @@ export default function HabitTracker() {
 
           {/* 7. ACHIEVEMENTS */}
           <ScrollSection id="achievements">
-            <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2"><Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-500" /> Achievements</h2>
+            <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6">Achievements</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               {ACHIEVEMENTS.map(ach => {
                 const isUnlocked = ach.isStreak ? bestStreakEver >= ach.req : totalCheckins >= ach.req;
@@ -1057,7 +1054,7 @@ export default function HabitTracker() {
           {showPrintModal && (
             <ModalOverlay onClose={() => setShowPrintModal(false)}>
               <div className="p-6 w-full max-w-sm">
-                <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><Printer className="w-5 h-5"/> Print Journal</h3>
+                <h3 className="text-xl font-bold mb-4">Print Journal</h3>
                 <p className="text-sm text-stone-500 mb-6">Generate a beautiful PDF or physical sheet to track manually.</p>
                 <select value={selectedPrintMonth} onChange={(e) => setSelectedPrintMonth(parseInt(e.target.value))} className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none mb-6 font-semibold">
                   {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
@@ -1157,9 +1154,9 @@ const ModalOverlay = ({ children, onClose }) => (
 );
 
 const LoadingScreen = ({ theme }) => (
-  <div className="min-h-screen flex items-center justify-center">
+  <div className="min-h-screen flex items-center justify-center relative">
     <CinematicBackground theme={theme} />
-    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }} className="w-12 h-12 border-4 border-teal-500 border-t-transparent rounded-full z-10" />
+    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }} className="w-12 h-12 border-4 border-stone-400 border-t-transparent rounded-full z-10" />
   </div>
 );
 
@@ -1183,32 +1180,19 @@ const ErrorScreen = ({ error, theme, onRetry }) => (
 // ============================================================================
 
 export const CinematicBackground = ({ theme = 'light' }) => {
-  const isDark = theme === 'dark';
-
   return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10 bg-stone-50 dark:bg-stone-950 transition-colors duration-1000">
-      {/* Dynamic Gradients */}
-      <motion.div animate={{ opacity: isDark ? 0 : 1 }} transition={{ duration: 2 }} className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-sky-200 via-stone-50 to-stone-100" />
-      <motion.div animate={{ opacity: isDark ? 1 : 0 }} transition={{ duration: 2 }} className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900/40 via-stone-950 to-stone-950" />
-      
-      {/* Ambient Orbs */}
-      <motion.div animate={{ x: [0, 50, 0], y: [0, 30, 0] }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }} className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-teal-400/10 dark:bg-teal-900/20 blur-[120px]" />
-      <motion.div animate={{ x: [0, -40, 0], y: [0, -50, 0] }} transition={{ duration: 25, repeat: Infinity, ease: "linear" }} className="absolute top-[30%] -right-[10%] w-[40%] h-[60%] rounded-full bg-purple-400/10 dark:bg-purple-900/20 blur-[100px]" />
-
-      {/* Stars for Dark Mode */}
-      <AnimatePresence>
-        {isDark && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 2 }} className="absolute inset-0">
-            {[...Array(60)].map((_, i) => (
-              <motion.div key={i} className="absolute bg-white rounded-full" style={{ top: `${Math.random() * 100}%`, left: `${Math.random() * 100}%`, width: `${Math.random() * 2 + 1}px`, height: `${Math.random() * 2 + 1}px` }} animate={{ opacity: [0.1, Math.random() * 0.8 + 0.2, 0.1] }} transition={{ duration: 3 + Math.random() * 4, repeat: Infinity, delay: Math.random() * 5 }} />
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Mesh Pattern Overlay for Texture */}
-      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMTUwLCAxNTAsIDE1MCwgMC4wNSkiLz48L3N2Zz4=')] [mask-image:linear-gradient(to_bottom,white,transparent_80%)]" />
-    </div>
+    <>
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="fixed inset-0 w-full h-full object-cover -z-20 pointer-events-none"
+      >
+        <source src="/cropped_video.mp4" type="video/mp4" />
+      </video>
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-[40px] backdrop-grayscale -z-10 pointer-events-none" />
+    </>
   );
 };
 

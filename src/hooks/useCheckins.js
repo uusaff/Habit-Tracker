@@ -38,34 +38,46 @@ export function useCheckins(userId) {
 
   const toggleCheckin = useCallback(async (habitId, dKey, options = {}) => {
     if (!userId) return;
-    const ref = doc(db, 'users', userId);
-    const current = checkins[dKey]?.[habitId];
-    const currentStatus = !current ? 'unchecked' : current === true ? 'checked' : current.status || 'unchecked';
-    const nextStatus = options.status || (currentStatus === 'checked' ? 'skipped' : currentStatus === 'skipped' ? 'unchecked' : 'checked');
+    try {
+      const ref = doc(db, 'users', userId);
+      const current = checkins[dKey]?.[habitId];
+      const currentStatus = !current ? 'unchecked' : current === true ? 'checked' : current.status || 'unchecked';
+      const nextStatus = options.status || (currentStatus === 'checked' ? 'skipped' : currentStatus === 'skipped' ? 'unchecked' : 'checked');
 
-    const entry = { status: nextStatus, note: (current && current.note) || '', updatedAt: new Date().toISOString() };
-    if (options.value != null) entry.value = options.value;
-    if (options.note != null) entry.note = options.note;
+      const entry = { status: nextStatus, note: (current && current.note) || '', updatedAt: new Date().toISOString() };
+      if (options.value != null) entry.value = options.value;
+      if (options.note != null) entry.note = options.note;
 
-    const updated = { ...checkins, [dKey]: { ...(checkins[dKey] || {}), [habitId]: entry } };
-    await setDoc(ref, { trackerData: { checkins: updated } }, { merge: true });
+      const updated = { ...checkins, [dKey]: { ...(checkins[dKey] || {}), [habitId]: entry } };
+      await setDoc(ref, { trackerData: { checkins: updated } }, { merge: true });
+    } catch (err) {
+      console.error('Failed to toggle checkin:', err);
+    }
   }, [userId, checkins]);
 
   const setCheckinNote = useCallback(async (habitId, dKey, note) => {
     if (!userId) return;
-    const ref = doc(db, 'users', userId);
-    const existing = checkins[dKey]?.[habitId] || {};
-    const entry = { ...(existing === true ? { status: 'checked' } : existing), note, updatedAt: new Date().toISOString() };
-    const updated = { ...checkins, [dKey]: { ...(checkins[dKey] || {}), [habitId]: entry } };
-    await setDoc(ref, { trackerData: { checkins: updated } }, { merge: true });
+    try {
+      const ref = doc(db, 'users', userId);
+      const existing = checkins[dKey]?.[habitId] || {};
+      const entry = { ...(existing === true ? { status: 'checked' } : existing), note, updatedAt: new Date().toISOString() };
+      const updated = { ...checkins, [dKey]: { ...(checkins[dKey] || {}), [habitId]: entry } };
+      await setDoc(ref, { trackerData: { checkins: updated } }, { merge: true });
+    } catch (err) {
+      console.error('Failed to set checkin note:', err);
+    }
   }, [userId, checkins]);
 
   const toggleRelapse = useCallback(async (habitId, dKey) => {
     if (!userId) return;
-    const ref = doc(db, 'users', userId);
-    const existing = checkins[dKey] || {};
-    const updated = { ...checkins, [dKey]: { ...existing, [habitId]: { status: 'relapse', updatedAt: new Date().toISOString() } } };
-    await setDoc(ref, { trackerData: { checkins: updated } }, { merge: true });
+    try {
+      const ref = doc(db, 'users', userId);
+      const existing = checkins[dKey] || {};
+      const updated = { ...checkins, [dKey]: { ...existing, [habitId]: { status: 'relapse', updatedAt: new Date().toISOString() } } };
+      await setDoc(ref, { trackerData: { checkins: updated } }, { merge: true });
+    } catch (err) {
+      console.error('Failed to toggle relapse:', err);
+    }
   }, [userId, checkins]);
 
   const getDaysSinceLast = useCallback((habitId, statusFilter = 'checked') => {

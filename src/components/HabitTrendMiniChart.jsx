@@ -18,7 +18,7 @@ export default function HabitTrendMiniChart({ habitId, checkins, days = 28, colo
       const d = new Date(now);
       d.setDate(d.getDate() - i);
       const dk = dateKey(d);
-      const e = checkins[dk]?.[habitId];
+      const e = (checkins || {})[dk]?.[habitId];
       const checked = e && (e === true || e.status === 'checked');
       result.push({ day: dk, checked });
     }

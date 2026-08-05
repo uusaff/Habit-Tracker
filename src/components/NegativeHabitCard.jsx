@@ -15,7 +15,7 @@ export default function NegativeHabitCard({
 
   if (error) {
     return (
-      <div className="relative overflow-hidden rounded-2xl p-4 bg-white/40 dark:bg-slate-900/40 backdrop-blur-2xl border border-white/60 dark:border-white/10">
+      <div className="relative overflow-hidden rounded-2xl p-4 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
         <div className="text-sm text-red-500">{error}</div>
       </div>
     );
@@ -23,7 +23,7 @@ export default function NegativeHabitCard({
 
   if (isLoading) {
     return (
-      <div className="relative overflow-hidden rounded-2xl p-4 bg-white/40 dark:bg-slate-900/40 backdrop-blur-2xl border border-white/60 dark:border-white/10">
+      <div className="relative overflow-hidden rounded-2xl p-4 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
         <div className="animate-pulse space-y-2">
           <div className="h-4 w-24 bg-stone-200 dark:bg-stone-700 rounded" />
           <div className="h-8 w-16 bg-stone-200 dark:bg-stone-700 rounded" />
@@ -39,7 +39,7 @@ export default function NegativeHabitCard({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl p-5 bg-white/40 dark:bg-slate-900/40 backdrop-blur-2xl border border-white/60 dark:border-white/10">
+    <div className="relative overflow-hidden rounded-2xl p-5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
       <div className="absolute top-0 right-0 w-32 h-32 opacity-5">
         <Flame className="w-full h-full" />
       </div>

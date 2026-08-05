@@ -93,10 +93,10 @@ export function exportToJSON(habits, checkins, profile) {
       unit: h.unit || null,
     })),
     checkins: Object.fromEntries(
-      Object.entries(checkins).map(([date, entries]) => [
+      Object.entries(checkins || {}).map(([date, entries]) => [
         date,
         Object.fromEntries(
-          Object.entries(entries).map(([habitId, entry]) => [
+          Object.entries(entries || {}).map(([habitId, entry]) => [
             habitId,
             entry === true ? { status: 'checked' } : { status: entry.status, note: entry.note || null, value: entry.value ?? null },
           ])
@@ -118,8 +118,8 @@ export function exportToICS(habits, checkins) {
     'PRODID:-//Habit Tracker//EN',
     'CALSCALE:GREGORIAN',
   ];
-  Object.entries(checkins).forEach(([dateKey, entries]) => {
-    Object.entries(entries).forEach(([habitId, entry]) => {
+  Object.entries(checkins || {}).forEach(([dateKey, entries]) => {
+    Object.entries(entries || {}).forEach(([habitId, entry]) => {
       const habit = habits.find((h) => h.id === habitId);
       if (!habit) return;
       const checked = entry === true || entry?.status === 'checked';

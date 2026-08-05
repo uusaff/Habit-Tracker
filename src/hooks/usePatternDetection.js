@@ -10,7 +10,7 @@ export function usePatternDetection(habits, checkins, today) {
   const byDayOfWeek = useMemo(() => {
     const map = {};
     habits.forEach((h) => { map[h.id] = { total: 0, days: [0, 0, 0, 0, 0, 0, 0], count: [0, 0, 0, 0, 0, 0, 0] }; });
-    Object.keys(checkins).forEach((dk) => {
+    Object.keys(checkins || {}).forEach((dk) => {
       const d = new Date(dk + 'T00:00:00');
       if (d > today) return;
       const dow = d.getDay();
@@ -59,7 +59,7 @@ export function usePatternDetection(habits, checkins, today) {
         for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
           if (d > today) continue;
           const dk = dateKey(d);
-          const e = checkins[dk]?.[h.id];
+          const e = (checkins || {})[dk]?.[h.id];
           if (e && (e === true || e.status === 'checked')) checked++;
           totalDays++;
         }
@@ -105,7 +105,7 @@ export function usePatternDetection(habits, checkins, today) {
       const cursor = new Date(today);
       for (let i = 0; i < 90; i++) {
         const dk = dateKey(cursor);
-        const e = checkins[dk]?.[h.id];
+        const e = (checkins || {})[dk]?.[h.id];
         if (e && (e === true || e.status === 'checked')) streak++;
         else if (e && e.status === 'skipped') { streak++; }
         else break;
@@ -135,7 +135,7 @@ export function usePatternDetection(habits, checkins, today) {
     for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
       const dk = dateKey(d);
       habits.forEach((h) => {
-        const e = checkins[dk]?.[h.id];
+        const e = (checkins || {})[dk]?.[h.id];
         if (e && (e === true || e.status === 'checked')) checked++;
         else if (e && e.status === 'skipped') skipped++;
         total++;

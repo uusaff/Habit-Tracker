@@ -17,12 +17,18 @@ const CHALLENGES = [
 
 export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey, isLoading }) {
   const [activeChallenge, setActiveChallenge] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('activeChallenge') || 'null'); }
+    try { 
+      const parsed = JSON.parse(localStorage.getItem('activeChallenge'));
+      return parsed && typeof parsed === 'object' ? parsed : null; 
+    }
     catch { return null; }
   });
 
   const [completedChallenges, setCompletedChallenges] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('completedChallenges') || '[]'); }
+    try { 
+      const parsed = JSON.parse(localStorage.getItem('completedChallenges')); 
+      return Array.isArray(parsed) ? parsed : [];
+    }
     catch { return []; }
   });
 
@@ -118,7 +124,7 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
             <button
               key={ch.id}
               onClick={() => setActiveChallenge(ch)}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/40 dark:bg-stone-800/40 hover:bg-white dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:border-amber-300 dark:hover:border-amber-700 transition-all text-left group"
+              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900 hover:bg-white dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-800 hover:border-amber-300 dark:hover:border-amber-700 transition-all text-left group"
             >
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center">
