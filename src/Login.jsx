@@ -3,8 +3,7 @@ import { auth, googleProvider } from './firebase';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
-  signInWithRedirect, 
-  getRedirectResult,
+  signInWithPopup,
   sendPasswordResetEmail,
   setPersistence,
   browserLocalPersistence,
@@ -29,6 +28,12 @@ export default function LoginScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
+  // Handle Persistence reactively
+  useEffect(() => {
+    const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+    setPersistence(auth, persistenceType).catch(err => console.error("Failed to set persistence:", err));
+  }, [rememberMe]);
+
   // Theme Logic
   useEffect(() => {
     const root = window.document.documentElement;
@@ -39,12 +44,6 @@ export default function LoginScreen() {
     }
     localStorage.setItem('theme', theme);
   }, [theme]);
-
-  useEffect(() => {
-    getRedirectResult(auth).catch((error) => {
-      setAuthError(error.message || 'Google sign-in failed. Please try again.');
-    });
-  }, []);
 
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
@@ -58,8 +57,6 @@ export default function LoginScreen() {
     setIsSubmitting(true);
     try {
       if (isLogin) {
-        const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-        await setPersistence(auth, persistenceType);
         await signInWithEmailAndPassword(auth, email, password);
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
@@ -113,11 +110,15 @@ export default function LoginScreen() {
     setGoogleLoading(true);
     setAuthError('');
     try {
-      const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-      await setPersistence(auth, persistenceType);
-      await signInWithRedirect(auth, googleProvider);
+      await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      setAuthError("Failed to initialize Google login.");
+      if (error.code === 'auth/popup-closed-by-user') return;
+      if (error.code === 'auth/popup-blocked') {
+        setAuthError("Popup was blocked. Please allow popups for this site.");
+      } else {
+        setAuthError("Authentication failed. Please try again.");
+      }
+    } finally {
       setGoogleLoading(false);
     }
   };

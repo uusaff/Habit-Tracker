@@ -215,7 +215,9 @@ export default function HabitTracker() {
         getDoc(doc(db, '_admins', currentUser.uid)).then(snap => {
           setIsAdmin(snap.exists());
         }).catch((err) => {
-          console.error("Failed to check admin status:", err);
+          if (err.code !== 'permission-denied') {
+            console.error("Failed to check admin status:", err);
+          }
           setIsAdmin(false);
         });
       } else {
