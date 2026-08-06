@@ -3,7 +3,8 @@ import { auth, googleProvider } from './firebase';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
-  signInWithPopup, 
+  signInWithRedirect, 
+  getRedirectResult,
   sendPasswordResetEmail,
   setPersistence,
   browserLocalPersistence,
@@ -38,6 +39,12 @@ export default function LoginScreen() {
     }
     localStorage.setItem('theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      setAuthError(error.message || 'Google sign-in failed. Please try again.');
+    });
+  }, []);
 
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
@@ -106,15 +113,11 @@ export default function LoginScreen() {
     setGoogleLoading(true);
     setAuthError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+      await setPersistence(auth, persistenceType);
+      await signInWithRedirect(auth, googleProvider);
     } catch (error) {
-      if (error.code === 'auth/popup-closed-by-user') return;
-      if (error.code === 'auth/popup-blocked') {
-        setAuthError("Popup was blocked. Please allow popups for this site.");
-      } else {
-        setAuthError("Authentication failed. Please try again.");
-      }
-    } finally {
+      setAuthError("Failed to initialize Google login.");
       setGoogleLoading(false);
     }
   };
