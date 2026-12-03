@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Copy } from 'lucide-react';
 
-export default function ShareCard({ habits, checkins, profile, weeklySummary, currentStreak, totalCheckins }) {
+const ShareCard = React.memo(function ShareCard({ habits, checkins, profile, weeklySummary, currentStreak, totalCheckins }) {
   const [copied, setCopied] = useState(false);
 
-  const generateText = () => {
+  const reportText = useMemo(() => {
     const lines = [];
     const name = profile?.name?.split(' ')[0] || 'Habit Tracker';
     lines.push(`📊 ${name}'s Habit Report`);
@@ -25,16 +25,16 @@ export default function ShareCard({ habits, checkins, profile, weeklySummary, cu
     lines.push(``);
     lines.push(`Built with discipline 💪`);
     return lines.join('\n');
-  };
+  }, [habits, checkins, profile, weeklySummary, currentStreak, totalCheckins]);
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(generateText());
+      await navigator.clipboard.writeText(reportText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       const ta = document.createElement('textarea');
-      ta.value = generateText();
+      ta.value = reportText;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
@@ -47,7 +47,7 @@ export default function ShareCard({ habits, checkins, profile, weeklySummary, cu
   return (
     <div>
       <div className="bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 sm:p-4 mb-3 font-mono text-[10px] sm:text-xs leading-relaxed text-stone-700 dark:text-stone-300 whitespace-pre-wrap">
-        {generateText()}
+        {reportText}
       </div>
       <button
         onClick={handleCopy}
@@ -67,4 +67,6 @@ export default function ShareCard({ habits, checkins, profile, weeklySummary, cu
       </button>
     </div>
   );
-}
+});
+
+export default ShareCard;

@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Shield, TrendingUp, Clock, Zap, Info } from 'lucide-react';
 
-export default function AccountabilityScore({ habits, checkins, today, isLoading }) {
+const AccountabilityScore = React.memo(function AccountabilityScore({ habits, checkins, today, isLoading }) {
   const score = useMemo(() => {
     if (habits.length === 0 || !checkins || Object.keys(checkins).length === 0) return { overall: 0, consistency: 0, streak: 0, recovery: 0, totalDays: 0 };
 
@@ -131,7 +131,9 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
       </div>
     </div>
   );
-}
+});
+
+export default AccountabilityScore;
 
 function dateKey(d) {
   const p = (n) => (n < 10 ? '0' : '') + n;

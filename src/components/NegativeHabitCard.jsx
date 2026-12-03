@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, RotateCcw, TrendingUp } from 'lucide-react';
 
-export default function NegativeHabitCard({
+const NegativeHabitCard = React.memo(function NegativeHabitCard({
   habit,
   daysSinceLast = 0,
   longestStreak = 0,
@@ -128,4 +128,6 @@ export default function NegativeHabitCard({
       </AnimatePresence>
     </div>
   );
-}
+});
+
+export default NegativeHabitCard;

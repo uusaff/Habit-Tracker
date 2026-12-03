@@ -1,8 +1,9 @@
+import React from 'react';
 import { motion } from 'framer-motion';
 
 const MILESTONE_NAMES = { 7: 'Week', 14: 'Fortnight', 21: '3 Weeks', 30: 'Month', 60: '2 Months', 90: 'Quarter', 365: 'Year' };
 
-export default function ProjectedStreak({ currentStreak = 0, avgRate = 0, nextMilestones = [], isLoading }) {
+const ProjectedStreak = React.memo(function ProjectedStreak({ currentStreak = 0, avgRate = 0, nextMilestones = [], isLoading }) {
   if (isLoading) {
     return (
       <div className="animate-pulse space-y-3">
@@ -72,4 +73,6 @@ export default function ProjectedStreak({ currentStreak = 0, avgRate = 0, nextMi
       )}
     </div>
   );
-}
+});
+
+export default ProjectedStreak;

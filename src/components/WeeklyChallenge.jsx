@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Target, Trophy, ChevronRight, Flame } from 'lucide-react';
 
@@ -15,7 +15,7 @@ const CHALLENGES = [
   { id: 'checkins_50', label: '50 check-ins this week', req: 50, type: 'weekly' },
 ];
 
-export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey, isLoading }) {
+const WeeklyChallenge = React.memo(function WeeklyChallenge({ habits, checkins, weekDates, todayKey, isLoading }) {
   const [activeChallenge, setActiveChallenge] = useState(() => {
     try { 
       const parsed = JSON.parse(localStorage.getItem('activeChallenge'));
@@ -40,20 +40,23 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
     localStorage.setItem('completedChallenges', JSON.stringify(completedChallenges));
   }, [completedChallenges]);
 
-  const weekChecked = {};
-  weekDates.forEach((d) => {
-    const dk = dateKey(d);
-    if (dk > todayKey) return;
-    let count = 0;
-    habits.forEach((h) => {
-      const e = checkins[dk]?.[h.id];
-      if (e && (e === true || e.status === 'checked')) count++;
+  const { totalWeekCheckins, perfectDays } = useMemo(() => {
+    const weekChecked = {};
+    weekDates.forEach((d) => {
+      const dk = dateKey(d);
+      if (dk > todayKey) return;
+      let count = 0;
+      habits.forEach((h) => {
+        const e = checkins[dk]?.[h.id];
+        if (e && (e === true || e.status === 'checked')) count++;
+      });
+      weekChecked[dk] = count;
     });
-    weekChecked[dk] = count;
-  });
-  const totalWeekCheckins = Object.values(weekChecked).reduce((a, b) => a + b, 0);
-  const totalHabits = habits.length;
-  const perfectDays = Object.values(weekChecked).filter((c) => c === totalHabits).length;
+    const total = Object.values(weekChecked).reduce((a, b) => a + b, 0);
+    const totalHabits = habits.length;
+    const perfect = totalHabits > 0 ? Object.values(weekChecked).filter((c) => c === totalHabits).length : 0;
+    return { totalWeekCheckins: total, perfectDays: perfect };
+  }, [habits, checkins, weekDates, todayKey]);
 
   const getProgress = (challenge) => {
     if (challenge.type === 'daily') return Math.min(perfectDays, challenge.req);
@@ -144,7 +147,9 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
       )}
     </div>
   );
-}
+});
+
+export default WeeklyChallenge;
 
 function getStreakInternal(habitId, checkins, todayKey) {
   let streak = 0;

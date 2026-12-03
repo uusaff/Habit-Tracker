@@ -161,32 +161,32 @@ export default function LoginScreen({ theme: controlledTheme, setTheme: setContr
         {/* Left Column: Brand & Copy */}
         <div className="w-full md:w-5/12 text-stone-900 dark:text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between border-r border-stone-200 dark:border-white/10 min-h-[50vh] md:min-h-screen">
           <div>
-            <div className="font-extrabold text-xl tracking-tight mb-16 md:mb-32 text-stone-900 dark:text-stone-100 transition-colors">
+            <div className="font-extrabold text-xl tracking-tight mb-16 md:mb-32 text-stone-900 dark:text-stone-100">
               USAF's Tracker
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight mb-6 font-serif text-stone-900 dark:text-white transition-colors">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight mb-6 font-serif text-stone-900 dark:text-white">
               Build the life you actually want.
             </h1>
-            <p className="text-stone-600 dark:text-stone-300 text-lg font-medium leading-relaxed max-w-sm transition-colors">
+            <p className="text-stone-600 dark:text-stone-300 text-lg font-medium leading-relaxed max-w-sm">
               Whether you're shipping code, pushing heavier weights, or grinding through algorithms, keep your logs in one quiet workspace built to stay out of your way.
             </p>
           </div>
 
           <div className="mt-16 md:mt-0">
-            <div className="text-xs font-mono text-stone-500 dark:text-stone-300 uppercase tracking-widest mb-4 transition-colors leading-relaxed block overflow-visible">
+            <div className="text-xs font-mono text-stone-500 dark:text-stone-300 uppercase tracking-widest mb-4 leading-relaxed block overflow-visible">
               How it works
             </div>
-            <ul className="space-y-4 text-stone-900 dark:text-white text-base font-medium transition-colors">
+            <ul className="space-y-4 text-stone-900 dark:text-white text-base font-medium">
               <li className="flex items-start gap-3">
-                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white transition-colors"/>
+                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white"/>
                 <span><strong className="font-bold">Fast logging:</strong> <span className="text-stone-600 dark:text-stone-300">Record a session in seconds, not menus.</span></span>
               </li>
               <li className="flex items-start gap-3">
-                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white transition-colors"/>
+                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white"/>
                 <span><strong className="font-bold">Streaks that hold:</strong> <span className="text-stone-600 dark:text-stone-300">Keep momentum going without guilt over a single off day.</span></span>
               </li>
               <li className="flex items-start gap-3">
-                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white transition-colors"/>
+                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white"/>
                 <span><strong className="font-bold">Real patterns:</strong> <span className="text-stone-600 dark:text-stone-300">Spot where your time and energy actually go.</span></span>
               </li>
             </ul>

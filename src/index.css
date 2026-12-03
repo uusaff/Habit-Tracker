@@ -42,6 +42,22 @@ html.theme-transitioning *::after {
   }
 }
 
+/* Isolate below-the-fold sections to prevent global reflows during interactions */
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+@supports not (content-visibility: auto) {
+  .perf-section {
+    contain: layout style paint;
+  }
+}
+
+.perf-modal {
+  contain: layout style paint;
+}
+
 /* Override Chrome Autofill Background */
 input:-webkit-autofill,
 input:-webkit-autofill:hover, 

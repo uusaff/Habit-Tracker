@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function ThemeBackground({ theme = 'dark', zClass = '-z-10' }) {
+const ThemeBackground = React.memo(function ThemeBackground({ theme = 'dark', zClass = '-z-10' }) {
   const isDark = theme === 'dark';
 
   return (
@@ -8,35 +8,43 @@ export default function ThemeBackground({ theme = 'dark', zClass = '-z-10' }) {
       aria-hidden="true"
       className={`fixed inset-0 ${zClass} overflow-hidden pointer-events-none select-none`}
     >
-      {/* Dark mode blurred layer (pre-blurred static GPU texture) */}
-      <div
-        className={`absolute inset-0 transition-opacity duration-200 ease-out will-change-[opacity] ${
+      {/* Pre-blurred dark layer — zero runtime GPU blur cost */}
+      <picture
+        className={`absolute inset-0 block transition-opacity duration-200 ease-out ${
           isDark ? 'opacity-100' : 'opacity-0'
         }`}
       >
+        <source srcSet="/bg-dark-blur.webp" type="image/webp" />
         <img
-          src="/bg-dark.jpg"
+          src="/bg-dark-blur.jpg"
           alt=""
+          width="640"
+          height="360"
           decoding="async"
-          className="w-full h-full object-cover blur-[40px] scale-110 transform-gpu"
+          fetchPriority={isDark ? 'high' : 'low'}
+          className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-black/40" />
-      </div>
+      </picture>
 
-      {/* Light mode blurred layer (pre-blurred static GPU texture) */}
-      <div
-        className={`absolute inset-0 transition-opacity duration-200 ease-out will-change-[opacity] ${
+      {/* Pre-blurred light layer — zero runtime GPU blur cost */}
+      <picture
+        className={`absolute inset-0 block transition-opacity duration-200 ease-out ${
           isDark ? 'opacity-0' : 'opacity-100'
         }`}
       >
+        <source srcSet="/bg-light-blur.webp" type="image/webp" />
         <img
-          src="/bg-light.jpg"
+          src="/bg-light-blur.jpg"
           alt=""
+          width="640"
+          height="360"
           decoding="async"
-          className="w-full h-full object-cover blur-[40px] scale-110 transform-gpu"
+          fetchPriority={isDark ? 'low' : 'high'}
+          className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-white/40" />
-      </div>
+      </picture>
     </div>
   );
-}
+});
+
+export default ThemeBackground;

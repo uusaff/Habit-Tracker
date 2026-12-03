@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Footprints, BookOpen, Moon, Leaf, Dumbbell, Droplet, Brain, Heart,
   Music, Camera, Coffee, PenLine, Plus, Trash2, Check,
-  Quote as QuoteIcon, Flame, User, Calendar, Edit3, X,
+  Quote as QuoteIcon, Flame, User, Edit3, X,
   Award, Target, Sun, Printer, Minus, Settings, BarChart2,
   Zap, Trophy, Sparkles, ChevronRight, ChevronLeft, Activity, LogOut,
   Shield, Share2, Webhook, AlertCircle, ArrowRight
@@ -138,22 +138,6 @@ function getEntry(checkins, dKey, habitId) {
   if (v === true) return { status: 'checked', note: '', value: 1 };
   return { status: v.status || 'unchecked', note: v.note || '', value: v.value != null ? v.value : (v.status === 'checked' ? 1 : 0) };
 }
-function getLongestStreak(habitId, checkins) {
-  const keys = Object.keys(checkins || {});
-  if (keys.length === 0) return 0;
-  const start = new Date(keys.sort()[0] + 'T00:00:00');
-  const end = new Date();
-  let longest = 0, current = 0;
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const entry = getEntry(checkins, dateKey(d), habitId);
-    if (entry.status === 'checked') {
-      current++; longest = Math.max(longest, current);
-    } else if (entry.status !== 'skipped') {
-      current = 0;
-    }
-  }
-  return longest;
-}
 function exportToCSVString(habits, checkins) {
   const dates = Object.keys(checkins).sort();
   const headers = ['Date', ...habits.map((h) => h.name)];
@@ -212,36 +196,25 @@ const AnimatedNumber = ({ value }) => {
 
 export default function HabitTracker() {
   const [user, setUser] = useState(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('theme') || 'dark'; } catch { return 'dark'; }
+  });
   const [viewMode, setViewMode] = useState('weekly');
-  const [quoteIndex, setQuoteIndex] = useState(0);
 
   // Nav Expansion State
   const [isNavExpanded, setIsNavExpanded] = useState(false);
 
-  // Modals & Forms
+  // Modals & Forms (input states live inside isolated memoized modals so typing never re-renders the dashboard)
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingHabit, setEditingHabit] = useState(null);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  
-  // Habit Form State
-  const [editingHabitId, setEditingHabitId] = useState(null);
-  const [newName, setNewName] = useState('');
-  const [newIcon, setNewIcon] = useState('Footprints');
-  const [newColor, setNewColor] = useState('orange');
-  const [newCategory, setNewCategory] = useState('Anytime');
   const [expandedHabitId, setExpandedHabitId] = useState(null);
 
-  // Profile Form State
-  const [pName, setPName] = useState('');
-  const [pAge, setPAge] = useState('');
-  const [pWeight, setPWeight] = useState('');
-
   // Print State
-  const [selectedPrintMonth, setSelectedPrintMonth] = useState(() => new Date().getMonth());
   const [printMonth, setPrintMonth] = useState(() => new Date().getMonth());
-  const printYear = new Date().getFullYear();
+  const printYear = useMemo(() => new Date().getFullYear(), []);
 
   // Admin State
   const [isAdmin, setIsAdmin] = useState(null);
@@ -271,6 +244,7 @@ export default function HabitTracker() {
   const today = useMemo(() => new Date(), []);
   const year = today.getFullYear();
   const month = today.getMonth();
+  const yearStartDate = useMemo(() => new Date(year, 0, 1), [year]);
 
   const {
     habits,
@@ -293,14 +267,6 @@ export default function HabitTracker() {
   const { skipPatterns, consistencyTrend, bestWorst, streakProjection, weeklySummary } = usePatternDetection(habits, checkins, today);
 
   const { webhooks, addWebhook, removeWebhook, testWebhook, lastResult, events, setLastResult } = useWebhooks();
-
-  useEffect(() => {
-    if (showProfileForm && profile) {
-      setPName(profile.name || '');
-      setPAge(profile.age || '');
-      setPWeight(profile.weight || '');
-    }
-  }, [showProfileForm, profile]);
 
   // Handle Theme Toggle (synchronously before paint so html.dark never desyncs)
   useLayoutEffect(() => {
@@ -337,49 +303,74 @@ export default function HabitTracker() {
   }, [theme]);
 
   useEffect(() => {
-    const interval = setInterval(() => setQuoteIndex((i) => (i + 1) % QUOTES.length), 8000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
+    if (!ready) return;
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
+          const nextId = entry.target.id;
+          setActiveSection((prev) => (prev === nextId ? prev : nextId));
         }
       });
     }, { threshold: 0.3 });
     const sections = document.querySelectorAll('section[id]');
     sections.forEach(s => observer.observe(s));
     return () => observer.disconnect();
-  }, []);
+  }, [ready]);
 
   // Time & Greeting
-  const [greeting, setGreeting] = useState('Welcome');
-  
+  const [greeting, setGreeting] = useState(() => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return 'Good Morning';
+    if (hour >= 12 && hour < 18) return 'Good Afternoon';
+    return 'Good Evening';
+  });
+
   useEffect(() => {
     const updateGreeting = () => {
       const hour = new Date().getHours();
-      if (hour >= 5 && hour < 12) setGreeting('Good Morning');
-      else if (hour >= 12 && hour < 18) setGreeting('Good Afternoon');
-      else setGreeting('Good Evening');
+      const next = hour >= 5 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 18 ? 'Good Afternoon' : 'Good Evening';
+      setGreeting((prev) => (prev === next ? prev : next));
     };
-    updateGreeting();
-    const interval = setInterval(updateGreeting, 60000); // Check every minute
+    const interval = setInterval(updateGreeting, 60000);
     return () => clearInterval(interval);
   }, []);
 
   // Memoized Dates & Logic
   const weekDates = useMemo(() => getWeekDates(), []);
-  const todayKey = dateKey(today);
+  const todayKey = useMemo(() => dateKey(today), [today]);
   const monthDates = useMemo(() => getMonthDates(year, month), [year, month]);
   const daysElapsed = today.getDate();
 
-  const getStreak = useCallback((habitId) => getStreakHook(habitId)?.current || 0, [getStreakHook]);
+  // Compute all habit streaks once in O(H * K) instead of repeatedly walking all dates
+  const streaksByHabitId = useMemo(() => {
+    const map = {};
+    habits.forEach((h) => {
+      map[h.id] = getStreakHook(h.id);
+    });
+    return map;
+  }, [habits, getStreakHook]);
 
-  const currentStreak = useMemo(() => habits.reduce((max, h) => Math.max(max, getStreak(h.id)), 0), [habits, getStreak]);
-  const bestStreakEver = useMemo(() => habits.reduce((max, h) => Math.max(max, getLongestStreak(h.id, checkins)), 0), [habits, checkins]);
-  const totalCheckins = useMemo(() => habits.reduce((acc, h) => acc + Object.keys(checkins).filter(k => getEntryHook(k, h.id).status === 'checked').length, 0), [habits, getEntryHook, checkins]);
+  const currentStreak = useMemo(
+    () => habits.reduce((max, h) => Math.max(max, streaksByHabitId[h.id]?.current || 0), 0),
+    [habits, streaksByHabitId]
+  );
+  const bestStreakEver = useMemo(
+    () => habits.reduce((max, h) => Math.max(max, streaksByHabitId[h.id]?.longest || 0), 0),
+    [habits, streaksByHabitId]
+  );
+  const totalCheckins = useMemo(() => {
+    let total = 0;
+    const keys = Object.keys(checkins);
+    for (let i = 0; i < keys.length; i++) {
+      const entries = checkins[keys[i]];
+      if (!entries) continue;
+      for (let j = 0; j < habits.length; j++) {
+        const e = entries[habits[j].id];
+        if (e && (e === true || e.status === 'checked')) total++;
+      }
+    }
+    return total;
+  }, [habits, checkins]);
   
   // XP & Level System
   const totalXP = totalCheckins * 10;
@@ -391,16 +382,44 @@ export default function HabitTracker() {
     let count = 0;
     monthDates.forEach((d) => {
       if (d > today) return;
-      habits.forEach((h) => { if (getEntryHook(dateKey(d), h.id).status === 'checked') count++; });
+      const dk = dateKey(d);
+      habits.forEach((h) => { if (getEntryHook(dk, h.id).status === 'checked') count++; });
     });
     return count;
   }, [monthDates, habits, today, getEntryHook]);
 
-  const todayChecked = habits.filter((h) => getEntryHook(todayKey, h.id).status === 'checked').length;
+  const todayChecked = useMemo(
+    () => habits.filter((h) => getEntryHook(todayKey, h.id).status === 'checked').length,
+    [habits, getEntryHook, todayKey]
+  );
   const totalHabits = habits.length;
   const pct = totalHabits === 0 ? 0 : Math.round((todayChecked / totalHabits) * 100);
   const monthlyTotalPossible = habits.length * daysElapsed;
   const monthlyRate = monthlyTotalPossible === 0 ? 0 : Math.round((monthlyCompleted / monthlyTotalPossible) * 100);
+
+  const negativeHabits = useMemo(() => habits.filter((h) => h.type === 'negative'), [habits]);
+
+  const bestStreakProjection = useMemo(
+    () => streakProjection.find((p) => p.currentStreak === currentStreak) || null,
+    [streakProjection, currentStreak]
+  );
+
+  const heatmapData = useMemo(() => {
+    const map = {};
+    const keys = Object.keys(checkins);
+    for (let i = 0; i < keys.length; i++) {
+      const dk = keys[i];
+      const entries = checkins[dk];
+      if (!entries) continue;
+      let count = 0;
+      for (let j = 0; j < habits.length; j++) {
+        const e = entries[habits[j].id];
+        if (e && (e === true || e.status === 'checked')) count++;
+      }
+      if (count > 0) map[dk] = count;
+    }
+    return map;
+  }, [checkins, habits]);
 
   // Analytics Chart Data Preparation
   const weeklyData = useMemo(() => weekDates.map(d => {
@@ -443,30 +462,42 @@ export default function HabitTracker() {
     setCheckinNote(habitId, dKey, sanitized);
   }, [getEntryHook, setCheckinNote]);
 
-  const saveHabit = () => {
-    if (!newName.trim()) return;
-    if (editingHabitId) {
-      updateHabit(editingHabitId, {
-        name: newName.trim(),
-        icon: newIcon,
-        color: newColor,
-        category: newCategory,
+  const handleSaveHabit = useCallback((payload) => {
+    if (payload.id) {
+      updateHabit(payload.id, {
+        name: payload.name,
+        icon: payload.icon,
+        color: payload.color,
+        category: payload.category,
       });
     } else {
       addHabit({
-        name: sanitizeInput(newName.trim()),
-        icon: newIcon,
-        color: newColor,
-        category: newCategory,
+        name: sanitizeInput(payload.name),
+        icon: payload.icon,
+        color: payload.color,
+        category: payload.category,
         type: 'binary',
       });
     }
-    cancelForm();
-  };
+    setEditingHabit(null);
+    setShowAddForm(false);
+  }, [addHabit, updateHabit]);
 
-  const cancelForm = () => {
-    setNewName(""); setNewIcon("Footprints"); setNewColor("orange"); setNewCategory("Anytime"); setEditingHabitId(null); setShowAddForm(false);
-  };
+  const handleCloseHabitForm = useCallback(() => {
+    setEditingHabit(null);
+    setShowAddForm(false);
+  }, []);
+
+  const handleSaveProfile = useCallback((data) => {
+    saveProfile(data);
+    setShowProfileForm(false);
+  }, [saveProfile]);
+
+  const handlePrint = useCallback((selectedMonth) => {
+    setPrintMonth(selectedMonth);
+    setShowPrintModal(false);
+    setTimeout(() => window.print(), 150);
+  }, []);
 
   const handleDeleteHabit = useCallback((id) => deleteHabit(id), [deleteHabit]);
 
@@ -615,7 +646,7 @@ export default function HabitTracker() {
 
               {/* Progress Ring Hero */}
               <div className="relative w-48 h-48 sm:w-64 sm:h-64 md:w-72 md:h-72 shrink-0 flex items-center justify-center">
-                <div className="absolute inset-0 bg-orange-500/15 rounded-full blur-3xl animate-pulse" />
+                <div className="absolute inset-2 bg-orange-500/10 rounded-full pointer-events-none" />
                 <div className="absolute inset-4 flex flex-col items-center justify-center z-10">
                   <svg className="w-full h-full absolute inset-0 -rotate-90" viewBox="0 0 132 132">
                     <circle cx="66" cy="66" r="54" fill="none" stroke="currentColor" className="text-stone-200 dark:text-stone-800" strokeWidth="6" />
@@ -627,7 +658,7 @@ export default function HabitTracker() {
                       strokeDasharray={339.29}
                       initial={{ strokeDashoffset: 339.29 }}
                       animate={{ strokeDashoffset: 339.29 - (pct / 100) * 339.29 }}
-                      transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
                     />
                   </svg>
                   <div className="text-center relative z-20">
@@ -655,14 +686,14 @@ export default function HabitTracker() {
                     <p className="text-xs sm:text-sm font-medium text-stone-500">{xpToNext} XP to next</p>
                   </div>
                   <div className="h-2.5 sm:h-3 w-full bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden">
-                    <motion.div initial={{ width: 0 }} whileInView={{ width: `${xpProgress}%` }} transition={{ duration: 1 }} className="h-full rounded-full bg-orange-500" />
+                    <motion.div initial={{ width: 0 }} whileInView={{ width: `${xpProgress}%` }} viewport={{ once: true }} transition={{ duration: 0.7 }} className="h-full rounded-full bg-orange-500" />
                   </div>
                 </div>
               </GlassCard>
 
               {/* Action Buttons */}
               <div className="flex flex-row lg:flex-col items-center lg:items-end justify-center gap-3 shrink-0">
-                <button onClick={() => setShowAddForm(true)} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-orange-600 text-white font-bold hover:bg-orange-700 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-2 w-full lg:w-auto">
+                <button onClick={() => { setEditingHabit(null); setShowAddForm(true); }} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-orange-600 text-white font-bold hover:bg-orange-700 shadow-sm shadow-orange-500/20 transition-colors flex items-center justify-center gap-2 w-full lg:w-auto">
                   <Plus className="w-4 h-4" /> Add Habit
                 </button>
                 <button onClick={() => setShowPrintModal(true)} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 font-bold hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors shadow-sm flex items-center justify-center gap-2 w-full lg:w-auto">
@@ -719,10 +750,10 @@ export default function HabitTracker() {
                         {catHabits.map(habit => {
                           const Icon = ICONS[habit.icon] || Footprints;
                           const color = getHabitColor(habit.color);
-                          const streak = getStreak(habit.id);
+                          const streak = streaksByHabitId[habit.id]?.current || 0;
                           const isExpanded = expandedHabitId === habit.id;
                           return (
-                            <motion.div layout key={habit.id}>
+                            <div key={habit.id}>
                               <div className="flex items-center bg-white/60 dark:bg-stone-800/50 hover:bg-white dark:hover:bg-stone-800 rounded-2xl p-2 sm:p-3 transition-colors border border-transparent hover:border-stone-200 dark:hover:border-stone-700 group shadow-sm">
                                 <div className="w-16 sm:w-48 shrink-0 flex items-center gap-1.5 sm:gap-3 pr-1 sm:pr-2">
                                   <div className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl ${color.light} flex items-center justify-center shrink-0`}>
@@ -737,7 +768,7 @@ export default function HabitTracker() {
                                     </button>
                                   </div>
                                   <div className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity items-center gap-1">
-                                    <button onClick={() => { setEditingHabitId(habit.id); setNewName(habit.name); setNewIcon(habit.icon); setNewColor(normalizeColorKey(habit.color)); setNewCategory(habit.category || 'Anytime'); setShowAddForm(true); }} className="p-1.5 text-stone-400 hover:text-orange-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Edit3 className="w-3.5 h-3.5" /></button>
+                                    <button onClick={() => { setEditingHabit(habit); setShowAddForm(true); }} className="p-1.5 text-stone-400 hover:text-orange-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Edit3 className="w-3.5 h-3.5" /></button>
                                     <button onClick={() => handleDeleteHabit(habit.id)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Trash2 className="w-3.5 h-3.5" /></button>
                                   </div>
                                 </div>
@@ -774,6 +805,7 @@ export default function HabitTracker() {
                                     initial={{ height: 0, opacity: 0 }}
                                     animate={{ height: 'auto', opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.2 }}
                                     className="overflow-hidden pl-16 sm:pl-48 pr-2 sm:pr-3 pb-2"
                                   >
                                     <HabitTrendMiniChart
@@ -785,7 +817,7 @@ export default function HabitTracker() {
                                   </motion.div>
                                 )}
                               </AnimatePresence>
-                            </motion.div>
+                            </div>
                           );
                         })}
                       </div>
@@ -834,14 +866,14 @@ export default function HabitTracker() {
           </ScrollSection>
 
           {/* 5. VICES — HABITS TO BREAK */}
-          {habits.filter(h => h.type === 'negative').length > 0 && (
-            <ScrollSection id="vices">
+          {negativeHabits.length > 0 && (
+            <ScrollSection id="vices" className="perf-section">
               <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6">Vices</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                {habits.filter(h => h.type === 'negative').map(habit => {
+                {negativeHabits.map(habit => {
                   const color = getHabitColor(habit.color || 'red');
                   const daysSince = getDaysSinceLast(habit.id, 'relapse');
-                  const streakInfo = getStreakHook(habit.id);
+                  const streakInfo = streaksByHabitId[habit.id];
                   return (
                     <NegativeHabitCard
                       key={habit.id}
@@ -858,7 +890,7 @@ export default function HabitTracker() {
           )}
 
           {/* 6. ANALYTICS DASHBOARD */}
-          <ScrollSection id="analytics">
+          <ScrollSection id="analytics" className="perf-section">
             <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2 -ml-1"><BarChart2 className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" /> Analytics</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {/* Weekly Bar Chart */}
@@ -869,7 +901,7 @@ export default function HabitTracker() {
                     <div key={i} className="flex flex-col items-center gap-2 sm:gap-3 w-full group relative">
                       <div className="absolute -top-8 bg-stone-800 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">{d.count}</div>
                       <div className="w-full bg-stone-100 dark:bg-stone-800 rounded-t-xl overflow-hidden relative flex items-end justify-center" style={{ height: '130px' }}>
-                         <motion.div initial={{ height: 0 }} whileInView={{ height: `${maxWeeklyCount > 0 ? (d.count / maxWeeklyCount) * 100 : 0}%` }} transition={{ duration: 0.8, delay: i * 0.1 }} className="w-full bg-orange-500 rounded-t-xl" />
+                         <motion.div initial={{ height: 0 }} whileInView={{ height: `${maxWeeklyCount > 0 ? (d.count / maxWeeklyCount) * 100 : 0}%` }} viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.05 }} className="w-full bg-orange-500 rounded-t-xl" />
                       </div>
                       <span className="text-[10px] sm:text-xs font-semibold text-stone-500">{d.day}</span>
                     </div>
@@ -883,7 +915,7 @@ export default function HabitTracker() {
                   <h3 className="text-xs sm:text-sm font-bold text-stone-500 uppercase tracking-widest mb-4 sm:mb-6 flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500"/> AI Insights</h3>
                   <div className="space-y-3 sm:space-y-4">
                     {insights.map((insight, idx) => (
-                      <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.2 }} key={idx} className="flex gap-2.5 sm:gap-3 items-start bg-white/50 dark:bg-stone-800/50 p-3 sm:p-4 rounded-2xl border border-white/50 dark:border-white/5 shadow-sm">
+                      <motion.div initial={{ opacity: 0, x: 12 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.3, delay: idx * 0.08 }} key={idx} className="flex gap-2.5 sm:gap-3 items-start bg-white/50 dark:bg-stone-800/50 p-3 sm:p-4 rounded-2xl border border-white/50 dark:border-white/5 shadow-sm">
                         <div className="w-2 h-2 rounded-full bg-orange-500 mt-1.5 shrink-0" />
                         <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 font-medium leading-relaxed">{insight}</p>
                       </motion.div>
@@ -898,8 +930,8 @@ export default function HabitTracker() {
                   <h3 className="text-xs sm:text-sm font-bold text-stone-500 uppercase tracking-widest mb-4 sm:mb-6 flex items-center gap-2"><Target className="w-4 h-4 text-red-500"/> Milestones</h3>
                   <ProjectedStreak
                     currentStreak={currentStreak}
-                    avgRate={(() => { const best = streakProjection.find((p) => p.currentStreak === currentStreak); return best?.avgRate || 0; })()}
-                    nextMilestones={(() => { const best = streakProjection.find((p) => p.currentStreak === currentStreak); return best?.nextMilestones || []; })()}
+                    avgRate={bestStreakProjection?.avgRate || 0}
+                    nextMilestones={bestStreakProjection?.nextMilestones || []}
                   />
                 </div>
               </GlassCard>
@@ -910,20 +942,8 @@ export default function HabitTracker() {
               <GlassCard className="p-4 sm:p-6">
                 <h3 className="text-xs sm:text-sm font-bold text-stone-500 uppercase tracking-widest mb-4 sm:mb-6 flex items-center gap-2"><Activity className="w-4 h-4 text-orange-500"/> Activity Heatmap</h3>
                 <ContributionHeatmap
-                  data={(() => {
-                    const map = {};
-                    Object.keys(checkins).forEach(dk => {
-                      const entries = checkins[dk] || {};
-                      let count = 0;
-                      habits.forEach(h => {
-                        const e = entries[h.id];
-                        if (e && (e === true || e.status === 'checked')) count++;
-                      });
-                      if (count > 0) map[dk] = count;
-                    });
-                    return map;
-                  })()}
-                  startDate={new Date(today.getFullYear(), 0, 1)}
+                  data={heatmapData}
+                  startDate={yearStartDate}
                   endDate={today}
                   maxCount={habits.length}
                   emptyMessage="No activity recorded this year"
@@ -933,17 +953,17 @@ export default function HabitTracker() {
           </ScrollSection>
 
           {/* 7. ACHIEVEMENTS */}
-          <ScrollSection id="achievements">
+          <ScrollSection id="achievements" className="perf-section">
             <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6">Achievements</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               {ACHIEVEMENTS.map(ach => {
                 const isUnlocked = ach.isStreak ? bestStreakEver >= ach.req : totalCheckins >= ach.req;
                 const progress = ach.isStreak ? bestStreakEver : totalCheckins;
-                const pct = Math.min((progress / ach.req) * 100, 100);
+                const achPct = Math.min((progress / ach.req) * 100, 100);
                 const color = getHabitColor(ach.color);
 
                 return (
-                  <GlassCard key={ach.id} hover={false} className={`p-3 sm:p-5 relative overflow-hidden flex flex-col items-center text-center transition-all duration-500 ${isUnlocked ? 'border-orange-400/60 dark:border-orange-500/40' : 'opacity-70 grayscale-[0.5]'}`}>
+                  <GlassCard key={ach.id} hover={false} className={`p-3 sm:p-5 relative overflow-hidden flex flex-col items-center text-center transition-colors duration-300 ${isUnlocked ? 'border-orange-400/60 dark:border-orange-500/40' : 'opacity-70 grayscale-[0.5]'}`}>
                     {isUnlocked && <div className={`absolute inset-0 ${color.solid} opacity-[0.05]`} />}
                     <div className={`w-11 h-11 sm:w-16 sm:h-16 rounded-full mb-2 sm:mb-3 flex items-center justify-center text-lg sm:text-3xl shadow-inner relative z-10 ${isUnlocked ? color.light : 'bg-stone-100 dark:bg-stone-800'}`}>
                       {ach.icon}
@@ -951,7 +971,7 @@ export default function HabitTracker() {
                     <h4 className={`font-bold text-xs sm:text-sm mb-1 ${isUnlocked ? 'text-stone-900 dark:text-white' : 'text-stone-500'}`}>{ach.title}</h4>
                     <p className="text-[9px] sm:text-[10px] text-stone-500 font-medium mb-3 sm:mb-4 h-7 sm:h-8">{ach.desc}</p>
                     <div className="w-full bg-stone-200 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden mt-auto">
-                      <motion.div initial={{ width: 0 }} whileInView={{ width: `${pct}%` }} className={`h-full ${isUnlocked ? color.solid : 'bg-stone-400'}`} />
+                      <motion.div initial={{ width: 0 }} whileInView={{ width: `${achPct}%` }} viewport={{ once: true }} transition={{ duration: 0.5 }} className={`h-full ${isUnlocked ? color.solid : 'bg-stone-400'}`} />
                     </div>
                   </GlassCard>
                 );
@@ -960,7 +980,7 @@ export default function HabitTracker() {
           </ScrollSection>
 
           {/* 8. ACCOUNTABILITY & SOCIAL */}
-          <ScrollSection id="accountability">
+          <ScrollSection id="accountability" className="perf-section">
             <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2"><Shield className="w-5 h-5 sm:w-6 sm:h-6 text-red-500" /> Accountability</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               <GlassCard className="p-4 sm:p-6 md:col-span-2">
@@ -976,23 +996,15 @@ export default function HabitTracker() {
             </div>
           </ScrollSection>
 
-          {/* MOTIVATIONAL QUOTE */}
-          <ScrollSection>
-             <GlassCard className="max-w-3xl mx-auto p-6 pt-12 sm:p-12 text-center relative overflow-hidden border-t-4 border-t-orange-500">
-               <QuoteIcon className="w-7 h-7 sm:w-12 sm:h-12 text-orange-500/20 absolute top-3 left-3 sm:top-4 sm:left-4 z-0 pointer-events-none" />
-               <AnimatePresence mode="wait">
-                  <motion.div key={quoteIndex} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.5 }} className="relative z-10">
-                    <p className="text-base sm:text-2xl font-serif text-stone-800 dark:text-stone-200 italic leading-relaxed mb-4 sm:mb-6">"{QUOTES[quoteIndex].text}"</p>
-                    <p className="font-bold text-xs sm:text-sm uppercase tracking-widest text-orange-600 dark:text-orange-400">— {QUOTES[quoteIndex].author}</p>
-                  </motion.div>
-               </AnimatePresence>
-             </GlassCard>
+          {/* MOTIVATIONAL QUOTE (isolated timer so 8s rotation never re-renders the dashboard) */}
+          <ScrollSection className="perf-section">
+            <MotivationalQuote />
           </ScrollSection>
 
           {/* FOOTER */}
           <footer className="max-w-6xl mx-auto px-4 py-12 border-t border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm font-medium text-stone-500">
             <div className="flex items-center gap-2">
-              <img src="https://res.cloudinary.com/dy1wk6svu/image/upload/f_auto,q_auto/bg_hou2cp" alt="logo" className="w-6 h-6 rounded object-contain grayscale opacity-60" />
+              <img src="https://res.cloudinary.com/dy1wk6svu/image/upload/f_auto,q_auto/bg_hou2cp" alt="logo" width="24" height="24" loading="lazy" className="w-6 h-6 rounded object-contain grayscale opacity-60" />
               <span>© {new Date().getFullYear()} M Yousaf</span>
             </div>
             <p className="flex items-center gap-1">Made with <Heart className="w-4 h-4 text-red-500" /> & Discipline</p>
@@ -1063,94 +1075,36 @@ export default function HabitTracker() {
           )}
         </AnimatePresence>
 
-        {/* Add/Edit Habit Modal */}
+        {/* Add/Edit Habit Modal (isolated form state for 0ms typing latency) */}
         <AnimatePresence>
           {showAddForm && (
-            <ModalOverlay onClose={cancelForm}>
-              <div className="p-6 w-full max-w-md">
-                <h3 className="text-xl font-bold mb-6">{editingHabitId ? 'Edit Habit' : 'New Habit'}</h3>
-                <div className="space-y-4">
-                  <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="E.g. Read 10 pages" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 focus:ring-2 focus:ring-orange-500 outline-none text-stone-800 dark:text-white font-medium placeholder:text-stone-400" />
-                  
-                  <div>
-                    <label className="text-xs font-bold text-stone-500 mb-2 block uppercase tracking-wider">Icon</label>
-                    <div className="flex flex-wrap gap-2">
-                      {ICON_KEYS.map((key) => {
-                        const Icon = ICONS[key];
-                        return (
-                          <button key={key} onClick={() => setNewIcon(key)} className={`p-3 rounded-xl border transition-all ${newIcon === key ? 'bg-orange-500 border-orange-500 text-white shadow-md scale-105' : 'bg-white dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-500 hover:border-stone-300'}`}>
-                            <Icon className="w-5 h-5" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-stone-500 mb-2 block uppercase tracking-wider">Color</label>
-                    <div className="flex gap-3">
-                      {COLOR_KEYS.map((key) => (
-                        <button key={key} aria-label={key} onClick={() => setNewColor(key)} className={`w-8 h-8 rounded-full ${COLORS[key].swatch} transition-all ${newColor === key ? 'ring-4 ring-offset-2 dark:ring-offset-stone-900 ring-orange-500 scale-110' : 'hover:scale-110'}`} />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-stone-500 mb-2 block uppercase tracking-wider">Time of Day</label>
-                    <div className="flex gap-2">
-                      {CATEGORIES.map((cat) => (
-                        <button key={cat} onClick={() => setNewCategory(cat)} className={`flex-1 py-2 rounded-xl text-sm font-semibold border transition-all ${newCategory === cat ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 border-transparent shadow' : 'bg-white dark:bg-stone-800 text-stone-500 border-stone-200 dark:border-stone-700'}`}>{cat}</button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-stone-200 dark:border-stone-800">
-                    <button onClick={cancelForm} className="px-5 py-2.5 rounded-xl font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">Cancel</button>
-                    <button onClick={saveHabit} className="px-6 py-2.5 rounded-xl font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-lg shadow-orange-500/25 hover:-translate-y-0.5 transition-all">Save Habit</button>
-                  </div>
-                </div>
-              </div>
-            </ModalOverlay>
+            <HabitFormModal
+              initialHabit={editingHabit}
+              onClose={handleCloseHabitForm}
+              onSave={handleSaveHabit}
+            />
           )}
         </AnimatePresence>
 
-        {/* Profile Modal */}
+        {/* Profile Modal (isolated form state for 0ms typing latency) */}
         <AnimatePresence>
           {showProfileForm && (
-            <ModalOverlay onClose={() => setShowProfileForm(false)}>
-              <div className="p-6 w-full max-w-sm">
-                <h3 className="text-xl font-bold mb-6">Your Profile</h3>
-                <div className="space-y-4">
-                  <input value={pName} onChange={(e) => setPName(e.target.value)} placeholder="Name" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none" />
-                  <div className="grid grid-cols-2 gap-4">
-                     <input type="number" value={pAge} onChange={(e) => setPAge(e.target.value)} placeholder="Age" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none" />
-                     <input type="number" value={pWeight} onChange={(e) => setPWeight(e.target.value)} placeholder="Weight (kg)" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none" />
-                  </div>
-                  <button onClick={() => { saveProfile({ name: pName.trim(), age: Number(pAge), weight: Number(pWeight) }); setShowProfileForm(false); }} className="w-full py-3 bg-stone-900 dark:bg-white text-white dark:text-stone-900 rounded-xl font-bold mt-4">Save Changes</button>
-                </div>
-              </div>
-            </ModalOverlay>
+            <ProfileFormModal
+              profile={profile}
+              onClose={() => setShowProfileForm(false)}
+              onSave={handleSaveProfile}
+            />
           )}
         </AnimatePresence>
 
         {/* Print Modal */}
         <AnimatePresence>
           {showPrintModal && (
-            <ModalOverlay onClose={() => setShowPrintModal(false)}>
-              <div className="p-6 w-full max-w-sm">
-                <h3 className="text-xl font-bold mb-4">Print Journal</h3>
-                <p className="text-sm text-stone-500 mb-6">Generate a beautiful PDF or physical sheet to track manually.</p>
-                <select value={selectedPrintMonth} onChange={(e) => setSelectedPrintMonth(parseInt(e.target.value))} className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none mb-6 font-semibold">
-                  {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
-                    <option key={m} value={i}>{m}</option>
-                  ))}
-                </select>
-                <div className="flex justify-end gap-3">
-                  <button onClick={() => setShowPrintModal(false)} className="px-4 py-2 text-stone-500 font-semibold">Cancel</button>
-                  <button onClick={() => { setPrintMonth(selectedPrintMonth); setShowPrintModal(false); setTimeout(() => window.print(), 150); }} className="px-6 py-2 bg-stone-900 dark:bg-white text-white dark:text-stone-900 rounded-xl font-bold">Print Now</button>
-                </div>
-              </div>
-            </ModalOverlay>
+            <PrintModal
+              initialMonth={printMonth}
+              onClose={() => setShowPrintModal(false)}
+              onPrint={handlePrint}
+            />
           )}
         </AnimatePresence>
       </div>
@@ -1165,7 +1119,136 @@ export default function HabitTracker() {
 // SUB-COMPONENTS
 // ============================================================================
 
-const StatCard = ({ icon: Icon, label, value, sub, color }) => {
+const MotivationalQuote = React.memo(function MotivationalQuote() {
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => setQuoteIndex((i) => (i + 1) % QUOTES.length), 8000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <GlassCard className="max-w-3xl mx-auto p-6 pt-12 sm:p-12 text-center relative overflow-hidden border-t-4 border-t-orange-500">
+      <QuoteIcon className="w-7 h-7 sm:w-12 sm:h-12 text-orange-500/20 absolute top-3 left-3 sm:top-4 sm:left-4 z-0 pointer-events-none" />
+      <AnimatePresence mode="wait">
+        <motion.div key={quoteIndex} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35 }} className="relative z-10">
+          <p className="text-base sm:text-2xl font-serif text-stone-800 dark:text-stone-200 italic leading-relaxed mb-4 sm:mb-6">"{QUOTES[quoteIndex].text}"</p>
+          <p className="font-bold text-xs sm:text-sm uppercase tracking-widest text-orange-600 dark:text-orange-400">— {QUOTES[quoteIndex].author}</p>
+        </motion.div>
+      </AnimatePresence>
+    </GlassCard>
+  );
+});
+
+const HabitFormModal = React.memo(function HabitFormModal({ initialHabit, onClose, onSave }) {
+  const [name, setName] = useState(initialHabit?.name || '');
+  const [icon, setIcon] = useState(initialHabit?.icon || 'Footprints');
+  const [color, setColor] = useState(initialHabit ? normalizeColorKey(initialHabit.color) : 'orange');
+  const [category, setCategory] = useState(initialHabit?.category || 'Anytime');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onSave({ id: initialHabit?.id || null, name: name.trim(), icon, color, category });
+  };
+
+  return (
+    <ModalOverlay onClose={onClose}>
+      <form onSubmit={handleSubmit} className="p-6 w-full max-w-md">
+        <h3 className="text-xl font-bold mb-6">{initialHabit ? 'Edit Habit' : 'New Habit'}</h3>
+        <div className="space-y-4">
+          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="E.g. Read 10 pages" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 focus:ring-2 focus:ring-orange-500 outline-none text-stone-800 dark:text-white font-medium placeholder:text-stone-400" />
+          
+          <div>
+            <label className="text-xs font-bold text-stone-500 mb-2 block uppercase tracking-wider">Icon</label>
+            <div className="flex flex-wrap gap-2">
+              {ICON_KEYS.map((key) => {
+                const Icon = ICONS[key];
+                return (
+                  <button type="button" key={key} onClick={() => setIcon(key)} className={`p-3 rounded-xl border transition-colors ${icon === key ? 'bg-orange-500 border-orange-500 text-white shadow-md' : 'bg-white dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-500 hover:border-stone-300'}`}>
+                    <Icon className="w-5 h-5" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-stone-500 mb-2 block uppercase tracking-wider">Color</label>
+            <div className="flex gap-3">
+              {COLOR_KEYS.map((key) => (
+                <button type="button" key={key} aria-label={key} onClick={() => setColor(key)} className={`w-8 h-8 rounded-full ${COLORS[key].swatch} transition-transform ${color === key ? 'ring-4 ring-offset-2 dark:ring-offset-stone-900 ring-orange-500 scale-110' : 'hover:scale-110'}`} />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-stone-500 mb-2 block uppercase tracking-wider">Time of Day</label>
+            <div className="flex gap-2">
+              {CATEGORIES.map((cat) => (
+                <button type="button" key={cat} onClick={() => setCategory(cat)} className={`flex-1 py-2 rounded-xl text-sm font-semibold border transition-colors ${category === cat ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 border-transparent shadow' : 'bg-white dark:bg-stone-800 text-stone-500 border-stone-200 dark:border-stone-700'}`}>{cat}</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-stone-200 dark:border-stone-800">
+            <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">Cancel</button>
+            <button type="submit" className="px-6 py-2.5 rounded-xl font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-lg shadow-orange-500/25 transition-colors">Save Habit</button>
+          </div>
+        </div>
+      </form>
+    </ModalOverlay>
+  );
+});
+
+const ProfileFormModal = React.memo(function ProfileFormModal({ profile, onClose, onSave }) {
+  const [name, setName] = useState(profile?.name || '');
+  const [age, setAge] = useState(profile?.age || '');
+  const [weight, setWeight] = useState(profile?.weight || '');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave({ name: name.trim(), age: Number(age), weight: Number(weight) });
+  };
+
+  return (
+    <ModalOverlay onClose={onClose}>
+      <form onSubmit={handleSubmit} className="p-6 w-full max-w-sm">
+        <h3 className="text-xl font-bold mb-6">Your Profile</h3>
+        <div className="space-y-4">
+          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Name" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none" />
+          <div className="grid grid-cols-2 gap-4">
+            <input type="number" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Age" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none" />
+            <input type="number" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="Weight (kg)" className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none" />
+          </div>
+          <button type="submit" className="w-full py-3 bg-stone-900 dark:bg-white text-white dark:text-stone-900 rounded-xl font-bold mt-4">Save Changes</button>
+        </div>
+      </form>
+    </ModalOverlay>
+  );
+});
+
+const PrintModal = React.memo(function PrintModal({ initialMonth, onClose, onPrint }) {
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth);
+  return (
+    <ModalOverlay onClose={onClose}>
+      <div className="p-6 w-full max-w-sm">
+        <h3 className="text-xl font-bold mb-4">Print Journal</h3>
+        <p className="text-sm text-stone-500 mb-6">Generate a beautiful PDF or physical sheet to track manually.</p>
+        <select value={selectedMonth} onChange={(e) => setSelectedMonth(parseInt(e.target.value))} className="w-full px-4 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 outline-none mb-6 font-semibold">
+          {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
+            <option key={m} value={i}>{m}</option>
+          ))}
+        </select>
+        <div className="flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-stone-500 font-semibold">Cancel</button>
+          <button onClick={() => onPrint(selectedMonth)} className="px-6 py-2 bg-stone-900 dark:bg-white text-white dark:text-stone-900 rounded-xl font-bold">Print Now</button>
+        </div>
+      </div>
+    </ModalOverlay>
+  );
+});
+
+const StatCard = React.memo(function StatCard({ icon: Icon, label, value, sub, color }) {
   const c = getHabitColor(color);
   return (
     <GlassCard className="p-3 sm:p-5 flex flex-col justify-between h-full" hover={true}>
@@ -1181,9 +1264,9 @@ const StatCard = ({ icon: Icon, label, value, sub, color }) => {
       </div>
     </GlassCard>
   );
-};
+});
 
-const PremiumCheckinCell = ({ status, note, color, isFuture, isLocked, onToggle, onNote }) => {
+const PremiumCheckinCell = React.memo(function PremiumCheckinCell({ status, note, color, isFuture, isLocked, onToggle, onNote }) {
   const [showXp, setShowXp] = useState(false);
   const timerRef = useRef(null);
   const disabled = isFuture || isLocked;
@@ -1192,7 +1275,7 @@ const PremiumCheckinCell = ({ status, note, color, isFuture, isLocked, onToggle,
     if (disabled) return;
     if (status !== 'checked') {
       setShowXp(true);
-      setTimeout(() => setShowXp(false), 1200);
+      setTimeout(() => setShowXp(false), 1000);
     }
     onToggle();
   };
@@ -1218,19 +1301,19 @@ const PremiumCheckinCell = ({ status, note, color, isFuture, isLocked, onToggle,
       <button
         disabled={disabled} onClick={handleToggle} onContextMenu={(e) => { e.preventDefault(); if(!disabled) onNote(); }}
         onMouseDown={start} onMouseUp={cancel} onMouseLeave={cancel} onTouchStart={start} onTouchEnd={cancel}
-        className={`w-7 h-7 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-[18px] flex items-center justify-center transition-all duration-300 border-2 ${visual} focus:outline-none focus:ring-4 ${color.ring || 'focus:ring-orange-500/30'}`}
+        className={`w-7 h-7 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-[18px] flex items-center justify-center transition-transform duration-150 border-2 ${visual} focus:outline-none focus:ring-4 ${color.ring || 'focus:ring-orange-500/30'}`}
       >
-        {status === 'checked' && <motion.div initial={{scale:0}} animate={{scale:1}}><Check className="w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6" strokeWidth={3} /></motion.div>}
+        {status === 'checked' && <motion.div initial={{scale:0}} animate={{scale:1}} transition={{ duration: 0.15 }}><Check className="w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6" strokeWidth={3} /></motion.div>}
         {status === 'skipped' && <Minus className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />}
         {note && <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-red-500 border-2 border-white dark:border-stone-800" />}
       </button>
     </div>
   );
-};
+});
 
 const ModalOverlay = ({ children, onClose }) => (
-  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-    <motion.div initial={{ scale: 0.95, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0, y: 20 }} onClick={e => e.stopPropagation()} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl rounded-3xl overflow-hidden relative">
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="fixed inset-0 z-[100] bg-black/65 flex items-center justify-center p-4" onClick={onClose}>
+    <motion.div initial={{ scale: 0.96, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0, y: 12 }} transition={{ duration: 0.15 }} onClick={e => e.stopPropagation()} className="perf-modal bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl rounded-3xl overflow-hidden relative">
       <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-white transition-colors"><X className="w-4 h-4"/></button>
       {children}
     </motion.div>

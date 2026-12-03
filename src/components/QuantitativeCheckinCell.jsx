@@ -1,8 +1,8 @@
-import { useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Minus } from 'lucide-react';
 
-export default function QuantitativeCheckinCell({
+const QuantitativeCheckinCell = React.memo(function QuantitativeCheckinCell({
   value = 0,
   target = 100,
   unit = '',
@@ -116,4 +116,6 @@ export default function QuantitativeCheckinCell({
       </button>
     </div>
   );
-}
+});
+
+export default QuantitativeCheckinCell;

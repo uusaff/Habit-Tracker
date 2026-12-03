@@ -7,6 +7,19 @@ export default defineConfig({
     tailwindcss(),
     react(),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-firebase', test: /node_modules[\\/]firebase|@firebase/ },
+            { name: 'vendor-motion', test: /node_modules[\\/]framer-motion/ },
+            { name: 'vendor-icons', test: /node_modules[\\/]lucide-react/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     headers: {
       'X-Content-Type-Options': 'nosniff',

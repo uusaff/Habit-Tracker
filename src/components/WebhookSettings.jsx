@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, Trash2, Plus, Check, X, Loader, AlertCircle } from 'lucide-react';
 
-export default function WebhookSettings({ webhooks, addWebhook, removeWebhook, testWebhook, events, lastResult, setLastResult }) {
+const WebhookSettings = React.memo(function WebhookSettings({ webhooks, addWebhook, removeWebhook, testWebhook, events, lastResult, setLastResult }) {
   const [showForm, setShowForm] = useState(false);
   const [url, setUrl] = useState('');
   const [label, setLabel] = useState('');
@@ -107,4 +107,6 @@ export default function WebhookSettings({ webhooks, addWebhook, removeWebhook, t
       </AnimatePresence>
     </div>
   );
-}
+});
+
+export default WebhookSettings;

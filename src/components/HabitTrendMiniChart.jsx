@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import React, { useMemo } from 'react';
 
 function dateKey(d) {
   const p = (n) => (n < 10 ? '0' : '') + n;
@@ -21,7 +20,7 @@ const BAR_COLORS = {
   sand: 'bg-orange-500',
 };
 
-export default function HabitTrendMiniChart({ habitId, checkins, days = 28, colorKey = 'orange', isLoading }) {
+const HabitTrendMiniChart = React.memo(function HabitTrendMiniChart({ habitId, checkins, days = 28, colorKey = 'orange', isLoading }) {
   const barColor = BAR_COLORS[colorKey] || 'bg-orange-500';
 
   const bars = useMemo(() => {
@@ -56,13 +55,11 @@ export default function HabitTrendMiniChart({ habitId, checkins, days = 28, colo
   return (
     <div>
       <div className="flex items-end gap-[1px] h-8 mb-1.5">
-        {bars.map((b, i) => (
-          <div key={b.day} className="flex-1 flex items-end justify-center">
-            <motion.div
-              initial={{ height: 0 }}
-              animate={{ height: b.checked ? '100%' : '15%' }}
-              transition={{ duration: 0.3, delay: i * 0.008 }}
-              className={`w-full rounded-sm ${b.checked ? barColor : 'bg-stone-100 dark:bg-stone-800'}`}
+        {bars.map((b) => (
+          <div key={b.day} className="flex-1 h-full flex items-end justify-center">
+            <div
+              style={{ height: b.checked ? '100%' : '15%' }}
+              className={`w-full rounded-sm transition-[height] duration-200 ${b.checked ? barColor : 'bg-stone-100 dark:bg-stone-800'}`}
             />
           </div>
         ))}
@@ -72,4 +69,6 @@ export default function HabitTrendMiniChart({ habitId, checkins, days = 28, colo
       </p>
     </div>
   );
-}
+});
+
+export default HabitTrendMiniChart;
