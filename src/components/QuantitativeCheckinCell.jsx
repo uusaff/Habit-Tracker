@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Minus } from 'lucide-react';
+import { sound } from '../utils/soundEngine';
 
 const QuantitativeCheckinCell = React.memo(function QuantitativeCheckinCell({
   value = 0,
@@ -69,7 +70,8 @@ const QuantitativeCheckinCell = React.memo(function QuantitativeCheckinCell({
 
       <button
         disabled={idle}
-        onClick={() => { if (!idle) onIncrement(); }}
+        data-sound="none"
+        onClick={() => { if (!idle) { sound.play(value + 1 >= target ? 'checkin' : 'click'); onIncrement(); } }}
         onContextMenu={(e) => { e.preventDefault(); handleLongPress(); }}
         className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-orange-500/30 ${
           idle ? 'opacity-30 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
@@ -93,7 +95,8 @@ const QuantitativeCheckinCell = React.memo(function QuantitativeCheckinCell({
         </span>
         {!idle && (
           <button
-            onClick={(e) => { e.stopPropagation(); onDecrement(); }}
+            data-sound="none"
+            onClick={(e) => { e.stopPropagation(); sound.play('uncheck'); onDecrement(); }}
             className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm"
           >
             <Minus className="w-2.5 h-2.5" strokeWidth={3} />

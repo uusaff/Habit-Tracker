@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, RotateCcw, TrendingUp } from 'lucide-react';
+import { sound } from '../utils/soundEngine';
 
 const NegativeHabitCard = React.memo(function NegativeHabitCard({
   habit,
@@ -34,6 +35,7 @@ const NegativeHabitCard = React.memo(function NegativeHabitCard({
   }
 
   const handleRelapse = async () => {
+    sound.play('delete');
     setConfirming(false);
     onRelapse();
   };
@@ -90,6 +92,7 @@ const NegativeHabitCard = React.memo(function NegativeHabitCard({
           >
             <button
               onClick={handleRelapse}
+              data-sound="none"
               className="flex-1 px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/25"
             >
               Confirm Relapse

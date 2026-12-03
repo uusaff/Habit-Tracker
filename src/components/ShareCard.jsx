@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Copy } from 'lucide-react';
+import { sound } from '../utils/soundEngine';
 
 const ShareCard = React.memo(function ShareCard({ habits, checkins, profile, weeklySummary, currentStreak, totalCheckins }) {
   const [copied, setCopied] = useState(false);
@@ -28,6 +29,7 @@ const ShareCard = React.memo(function ShareCard({ habits, checkins, profile, wee
   }, [habits, checkins, profile, weeklySummary, currentStreak, totalCheckins]);
 
   const handleCopy = async () => {
+    sound.play('success');
     try {
       await navigator.clipboard.writeText(reportText);
       setCopied(true);
@@ -51,6 +53,7 @@ const ShareCard = React.memo(function ShareCard({ habits, checkins, profile, wee
       </div>
       <button
         onClick={handleCopy}
+        data-sound="none"
         className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-sm font-bold hover:opacity-90 transition-all shadow-lg"
       >
         <AnimatePresence mode="wait">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Target, Trophy, ChevronRight, Flame } from 'lucide-react';
+import { sound } from '../utils/soundEngine';
 
 function dateKey(d) {
   const p = (n) => (n < 10 ? '0' : '') + n;
@@ -69,6 +70,7 @@ const WeeklyChallenge = React.memo(function WeeklyChallenge({ habits, checkins, 
 
   const claimReward = () => {
     if (!activeChallenge || pct < 100) return;
+    sound.play('success');
     setCompletedChallenges((prev) => {
       if (prev.find((c) => c.id === activeChallenge.id)) return prev;
       return [...prev, { ...activeChallenge, completedAt: new Date().toISOString() }];
@@ -113,6 +115,7 @@ const WeeklyChallenge = React.memo(function WeeklyChallenge({ habits, checkins, 
                 animate={{ scale: 1 }}
                 whileHover={{ scale: 1.05 }}
                 onClick={claimReward}
+                data-sound="none"
                 className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[10px] font-bold flex items-center gap-1 shadow-lg shadow-orange-500/25"
               >
                 <Trophy className="w-3 h-3" /> Claim

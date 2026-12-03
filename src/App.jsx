@@ -11,11 +11,13 @@ import {
   Quote as QuoteIcon, Flame, User, Edit3, X,
   Award, Target, Sun, Printer, Minus, Settings, BarChart2,
   Zap, Trophy, Sparkles, ChevronRight, ChevronLeft, Activity, LogOut,
-  Shield, Share2, Webhook, AlertCircle, ArrowRight
+  Shield, Share2, Webhook, AlertCircle, ArrowRight, Volume2, VolumeX
 } from 'lucide-react';
 import { useFirestoreSync } from './hooks/useFirestoreSync';
 import { usePatternDetection } from './hooks/usePatternDetection';
 import { useWebhooks, exportToJSON, exportToICS } from './hooks/useWebhooks';
+import { useSound } from './hooks/useSound';
+import { sound } from './utils/soundEngine';
 import QuantitativeCheckinCell from './components/QuantitativeCheckinCell';
 import NegativeHabitCard from './components/NegativeHabitCard';
 import ContributionHeatmap from './components/ContributionHeatmap';
@@ -280,6 +282,7 @@ export default function HabitTracker() {
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
+    sound.play('toggle');
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     const apply = () => {
       flushSync(() => setTheme(nextTheme));
@@ -301,6 +304,46 @@ export default function HabitTracker() {
       document.documentElement.classList.remove('theme-transitioning');
     });
   }, [theme]);
+
+  // Global delegated hover & click sound effects (single passive listener, zero React re-renders)
+  useEffect(() => {
+    const INTERACTIVE_SELECTOR = 'button:not(:disabled), a[href], select:not(:disabled), [role="button"]';
+    let lastHoveredEl = null;
+
+    const handlePointerOver = (e) => {
+      if (e.pointerType === 'touch') return;
+      const target = e.target?.closest?.(INTERACTIVE_SELECTOR);
+      if (!target || target === lastHoveredEl) return;
+      lastHoveredEl = target;
+      if (target.dataset.sound === 'none') return;
+      sound.play('hover');
+    };
+
+    const handlePointerOut = (e) => {
+      if (!lastHoveredEl) return;
+      if (!e.relatedTarget || !lastHoveredEl.contains(e.relatedTarget)) {
+        lastHoveredEl = null;
+      }
+    };
+
+    const handlePointerDown = (e) => {
+      sound.unlock();
+      const target = e.target?.closest?.(INTERACTIVE_SELECTOR);
+      if (!target) return;
+      const customSound = target.dataset.sound;
+      if (customSound === 'none') return;
+      sound.play(customSound || 'click');
+    };
+
+    document.addEventListener('pointerover', handlePointerOver, { passive: true });
+    document.addEventListener('pointerout', handlePointerOut, { passive: true });
+    document.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    return () => {
+      document.removeEventListener('pointerover', handlePointerOver);
+      document.removeEventListener('pointerout', handlePointerOut);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -463,6 +506,7 @@ export default function HabitTracker() {
   }, [getEntryHook, setCheckinNote]);
 
   const handleSaveHabit = useCallback((payload) => {
+    sound.play('success');
     if (payload.id) {
       updateHabit(payload.id, {
         name: payload.name,
@@ -489,6 +533,7 @@ export default function HabitTracker() {
   }, []);
 
   const handleSaveProfile = useCallback((data) => {
+    sound.play('success');
     saveProfile(data);
     setShowProfileForm(false);
   }, [saveProfile]);
@@ -499,7 +544,10 @@ export default function HabitTracker() {
     setTimeout(() => window.print(), 150);
   }, []);
 
-  const handleDeleteHabit = useCallback((id) => deleteHabit(id), [deleteHabit]);
+  const handleDeleteHabit = useCallback((id) => {
+    sound.play('delete');
+    deleteHabit(id);
+  }, [deleteHabit]);
 
   // Navigation Links
   const navLinks = [
@@ -530,6 +578,7 @@ export default function HabitTracker() {
             {/* Theme Toggle Button — desktop only here; mobile uses the header button */}
             <button
               onClick={toggleTheme}
+              data-sound="none"
               className="hidden md:flex p-3 rounded-2xl text-orange-500 hover:bg-stone-100/50 dark:hover:bg-stone-800/50 transition-all items-center shrink-0 w-full outline-none"
             >
               {theme === 'dark' ? <Sun className="w-5 h-5 shrink-0 mx-0" /> : <Moon className="w-5 h-5 shrink-0 mx-0" />}
@@ -558,6 +607,9 @@ export default function HabitTracker() {
 
             {/* Divider */}
             <div className="bg-stone-200 dark:bg-stone-700 shrink-0 w-full h-px my-1" />
+
+            {/* Sound Mute / Unmute Toggle */}
+            <SidebarSoundButton isNavExpanded={isNavExpanded} />
 
             {/* Settings */}
             <button
@@ -600,6 +652,7 @@ export default function HabitTracker() {
               {/* Small top theme toggle — mobile only, desktop keeps the sidebar toggle */}
               <button
                 onClick={toggleTheme}
+                data-sound="none"
                 className="md:hidden p-2 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition-colors"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -719,8 +772,8 @@ export default function HabitTracker() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
               <h2 className="text-xl sm:text-3xl font-bold tracking-tight">Your Habits</h2>
               <div className="flex bg-stone-100 dark:bg-stone-900 p-1 rounded-lg border border-stone-200 dark:border-stone-800">
-                <button onClick={() => setViewMode('weekly')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${viewMode === 'weekly' ? 'bg-white dark:bg-stone-800 shadow-sm text-orange-600 dark:text-orange-400' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}>Weekly</button>
-                <button onClick={() => setViewMode('monthly')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${viewMode === 'monthly' ? 'bg-white dark:bg-stone-800 shadow-sm text-orange-600 dark:text-orange-400' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}>Monthly</button>
+                <button data-sound="toggle" onClick={() => setViewMode('weekly')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${viewMode === 'weekly' ? 'bg-white dark:bg-stone-800 shadow-sm text-orange-600 dark:text-orange-400' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}>Weekly</button>
+                <button data-sound="toggle" onClick={() => setViewMode('monthly')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${viewMode === 'monthly' ? 'bg-white dark:bg-stone-800 shadow-sm text-orange-600 dark:text-orange-400' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}>Monthly</button>
               </div>
             </div>
 
@@ -769,7 +822,7 @@ export default function HabitTracker() {
                                   </div>
                                   <div className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity items-center gap-1">
                                     <button onClick={() => { setEditingHabit(habit); setShowAddForm(true); }} className="p-1.5 text-stone-400 hover:text-orange-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Edit3 className="w-3.5 h-3.5" /></button>
-                                    <button onClick={() => handleDeleteHabit(habit.id)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Trash2 className="w-3.5 h-3.5" /></button>
+                                    <button data-sound="none" onClick={() => handleDeleteHabit(habit.id)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Trash2 className="w-3.5 h-3.5" /></button>
                                   </div>
                                 </div>
 
@@ -851,7 +904,7 @@ export default function HabitTracker() {
                               const entry = getEntry(checkins, k, habit.id);
                               return (
                                 <div key={k} className="w-7 flex justify-center">
-                                  <button onClick={() => { if(k <= todayKey) handleToggle(habit.id, k); }} disabled={k > todayKey} className={`w-5 h-5 rounded-md border transition-all ${k > todayKey ? 'border-transparent bg-stone-100/50 dark:bg-stone-800/30' : entry.status === 'checked' ? `${color.solid} scale-110 shadow-sm` : entry.status === 'skipped' ? 'border-dashed border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-800' : 'border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900 hover:border-stone-400'}`} />
+                                  <button data-sound="none" onClick={() => { if(k <= todayKey) { sound.play(entry.status === 'unchecked' ? 'checkin' : 'uncheck'); handleToggle(habit.id, k); } }} disabled={k > todayKey} className={`w-5 h-5 rounded-md border transition-all ${k > todayKey ? 'border-transparent bg-stone-100/50 dark:bg-stone-800/30' : entry.status === 'checked' ? `${color.solid} scale-110 shadow-sm` : entry.status === 'skipped' ? 'border-dashed border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-800' : 'border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900 hover:border-stone-400'}`} />
                                 </div>
                               );
                             })}
@@ -1119,6 +1172,28 @@ export default function HabitTracker() {
 // SUB-COMPONENTS
 // ============================================================================
 
+const SidebarSoundButton = React.memo(function SidebarSoundButton({ isNavExpanded }) {
+  const { isMuted, toggleMute } = useSound();
+  return (
+    <button
+      onClick={toggleMute}
+      aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+      aria-pressed={isMuted}
+      data-sound="none"
+      className="p-2.5 sm:p-3 rounded-2xl text-stone-500 hover:text-orange-600 dark:text-stone-400 dark:hover:text-orange-400 hover:bg-stone-100/50 dark:hover:bg-stone-800/50 transition-colors flex items-center shrink-0 w-full outline-none"
+    >
+      {isMuted ? (
+        <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 mx-0 text-stone-400" />
+      ) : (
+        <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 mx-0 text-orange-500" />
+      )}
+      <span className={`whitespace-nowrap text-sm font-bold opacity-0 transition-all duration-300 ${isNavExpanded ? 'ml-3 opacity-100 w-auto' : 'w-0 md:group-hover:opacity-100 md:group-hover:ml-3 md:group-hover:w-auto hidden md:block'}`}>
+        {isMuted ? 'Unmute' : 'Mute Sound'}
+      </span>
+    </button>
+  );
+});
+
 const MotivationalQuote = React.memo(function MotivationalQuote() {
   const [quoteIndex, setQuoteIndex] = useState(0);
   useEffect(() => {
@@ -1273,9 +1348,14 @@ const PremiumCheckinCell = React.memo(function PremiumCheckinCell({ status, note
 
   const handleToggle = () => {
     if (disabled) return;
-    if (status !== 'checked') {
+    if (status === 'unchecked') {
+      sound.play('checkin');
       setShowXp(true);
       setTimeout(() => setShowXp(false), 1000);
+    } else if (status !== 'checked') {
+      sound.play('uncheck');
+    } else {
+      sound.play('uncheck');
     }
     onToggle();
   };
@@ -1299,7 +1379,7 @@ const PremiumCheckinCell = React.memo(function PremiumCheckinCell({ status, note
         )}
       </AnimatePresence>
       <button
-        disabled={disabled} onClick={handleToggle} onContextMenu={(e) => { e.preventDefault(); if(!disabled) onNote(); }}
+        disabled={disabled} data-sound="none" onClick={handleToggle} onContextMenu={(e) => { e.preventDefault(); if(!disabled) onNote(); }}
         onMouseDown={start} onMouseUp={cancel} onMouseLeave={cancel} onTouchStart={start} onTouchEnd={cancel}
         className={`w-7 h-7 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-[18px] flex items-center justify-center transition-transform duration-150 border-2 ${visual} focus:outline-none focus:ring-4 ${color.ring || 'focus:ring-orange-500/30'}`}
       >
@@ -1311,14 +1391,21 @@ const PremiumCheckinCell = React.memo(function PremiumCheckinCell({ status, note
   );
 });
 
-const ModalOverlay = ({ children, onClose }) => (
-  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="fixed inset-0 z-[100] bg-black/65 flex items-center justify-center p-4" onClick={onClose}>
-    <motion.div initial={{ scale: 0.96, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0, y: 12 }} transition={{ duration: 0.15 }} onClick={e => e.stopPropagation()} className="perf-modal bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl rounded-3xl overflow-hidden relative">
-      <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-white transition-colors"><X className="w-4 h-4"/></button>
-      {children}
+const ModalOverlay = ({ children, onClose }) => {
+  useEffect(() => {
+    sound.play('modalOpen');
+    return () => sound.play('modalClose');
+  }, []);
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="fixed inset-0 z-[100] bg-black/65 flex items-center justify-center p-4" onClick={onClose}>
+      <motion.div initial={{ scale: 0.96, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0, y: 12 }} transition={{ duration: 0.15 }} onClick={e => e.stopPropagation()} className="perf-modal bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl rounded-3xl overflow-hidden relative">
+        <button data-sound="none" onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-white transition-colors"><X className="w-4 h-4"/></button>
+        {children}
+      </motion.div>
     </motion.div>
-  </motion.div>
-);
+  );
+};
 
 const LoadingScreen = ({ theme }) => (
   <div className="min-h-screen flex items-center justify-center relative">

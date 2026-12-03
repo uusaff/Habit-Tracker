@@ -10,8 +10,26 @@ import {
   browserLocalPersistence,
   browserSessionPersistence
 } from 'firebase/auth';
-import { Sun, Moon, ArrowRight, Eye, EyeOff, Mail, Lock } from 'lucide-react';
+import { Sun, Moon, ArrowRight, Eye, EyeOff, Mail, Lock, Volume2, VolumeX } from 'lucide-react';
 import ThemeBackground from './components/ThemeBackground';
+import { useSound } from './hooks/useSound';
+import { sound } from './utils/soundEngine';
+
+const LoginSoundButton = React.memo(function LoginSoundButton() {
+  const { isMuted, toggleMute } = useSound();
+  return (
+    <button
+      type="button"
+      onClick={toggleMute}
+      data-sound="none"
+      aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+      aria-pressed={isMuted}
+      className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-colors"
+    >
+      {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5 text-orange-500" />}
+    </button>
+  );
+});
 
 export default function LoginScreen({ theme: controlledTheme, setTheme: setControlledTheme, onToggleTheme } = {}) {
   const [email, setEmail] = useState('');
@@ -55,6 +73,7 @@ export default function LoginScreen({ theme: controlledTheme, setTheme: setContr
       onToggleTheme();
       return;
     }
+    sound.play('toggle');
     const nextTheme = theme === 'light' ? 'dark' : 'light';
     const apply = () => {
       flushSync(() => setTheme(nextTheme));
@@ -204,7 +223,8 @@ export default function LoginScreen({ theme: controlledTheme, setTheme: setContr
               </svg>
               GitHub
             </a>
-            <button onClick={toggleTheme} className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-colors">
+            <LoginSoundButton />
+            <button onClick={toggleTheme} data-sound="none" aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-colors">
               {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
             </button>
           </div>
