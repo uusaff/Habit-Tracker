@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { auth, googleProvider } from './firebase';
 import { 
   createUserWithEmailAndPassword, 
@@ -10,8 +11,9 @@ import {
   browserSessionPersistence
 } from 'firebase/auth';
 import { Sun, Moon, ArrowRight, Eye, EyeOff, Mail, Lock } from 'lucide-react';
+import ThemeBackground from './components/ThemeBackground';
 
-export default function LoginScreen({ theme: controlledTheme, setTheme: setControlledTheme } = {}) {
+export default function LoginScreen({ theme: controlledTheme, setTheme: setControlledTheme, onToggleTheme } = {}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
@@ -45,11 +47,32 @@ export default function LoginScreen({ theme: controlledTheme, setTheme: setContr
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('theme', theme);
+    try { localStorage.setItem('theme', theme); } catch {}
   }, [theme, controlledTheme]);
 
   const toggleTheme = () => {
-    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+    if (onToggleTheme) {
+      onToggleTheme();
+      return;
+    }
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    const apply = () => {
+      flushSync(() => setTheme(nextTheme));
+      const root = window.document.documentElement;
+      if (nextTheme === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+      try { localStorage.setItem('theme', nextTheme); } catch {}
+    };
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || prefersReducedMotion) {
+      apply();
+      return;
+    }
+    document.documentElement.classList.add('theme-transitioning');
+    const transition = document.startViewTransition(apply);
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-transitioning');
+    });
   };
 
   // Auth Handlers
@@ -127,18 +150,10 @@ export default function LoginScreen({ theme: controlledTheme, setTheme: setContr
   };
 
   return (
-    <div className="min-h-screen relative font-sans selection:bg-orange-500/30 overflow-y-auto bg-white dark:bg-black transition-colors duration-700">
+    <div className="min-h-screen relative font-sans selection:bg-orange-500/30 overflow-y-auto bg-white dark:bg-black transition-colors duration-150">
       
-      {/* Background Image */}
-      <img
-        src={theme === 'dark' ? '/bg-dark.jpg' : '/bg-light.jpg'}
-        alt=""
-        aria-hidden="true"
-        className="fixed inset-0 w-full h-full object-cover z-0 pointer-events-none select-none"
-      />
-
-      {/* Global Background Blur Overlay for Light/Dark Mode */}
-      <div className={`fixed inset-0 backdrop-blur-[40px] z-0 pointer-events-none transition-colors duration-700 ${theme === 'dark' ? 'bg-black/40' : 'bg-white/40'}`} />
+      {/* GPU-cached Blurred Background Image */}
+      <ThemeBackground theme={theme} zClass="z-0" />
 
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen flex flex-col md:flex-row">

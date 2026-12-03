@@ -8,13 +8,38 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   accent-color: #ea580c;
 }
 
 :root.dark {
   color-scheme: dark;
   accent-color: #f97316;
+}
+
+:root:not(.dark) {
+  color-scheme: light;
+}
+
+/* Fast GPU-composited theme cross-fade via View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* Override Chrome Autofill Background */

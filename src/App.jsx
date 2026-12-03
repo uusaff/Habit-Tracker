@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
@@ -24,6 +25,7 @@ import WeeklyChallenge from './components/WeeklyChallenge';
 import AccountabilityScore from './components/AccountabilityScore';
 import ShareCard from './components/ShareCard';
 import WebhookSettings from './components/WebhookSettings';
+import ThemeBackground from './components/ThemeBackground';
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -308,7 +310,30 @@ export default function HabitTracker() {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('theme', theme);
+    try { localStorage.setItem('theme', theme); } catch {}
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      flushSync(() => setTheme(nextTheme));
+      const root = window.document.documentElement;
+      if (nextTheme === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+      try { localStorage.setItem('theme', nextTheme); } catch {}
+    };
+
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || prefersReducedMotion) {
+      apply();
+      return;
+    }
+
+    document.documentElement.classList.add('theme-transitioning');
+    const transition = document.startViewTransition(apply);
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-transitioning');
+    });
   }, [theme]);
 
   useEffect(() => {
@@ -453,7 +478,7 @@ export default function HabitTracker() {
     { id: 'achievements', icon: Trophy, label: 'Awards' },
   ];
 
-  if (!user) return <LoginScreen theme={theme} setTheme={setTheme} />;
+  if (!user) return <LoginScreen theme={theme} onToggleTheme={toggleTheme} />;
   if (isAdmin && ready) return <AdminDashboard handleSignOut={() => signOut(auth)} />;
   if (error) return <ErrorScreen error={error} theme={theme} onRetry={() => window.location.reload()} />;
   if (!ready || isAdmin === null) return <LoadingScreen theme={theme} />;
@@ -473,7 +498,7 @@ export default function HabitTracker() {
           >
             {/* Theme Toggle Button — desktop only here; mobile uses the header button */}
             <button
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              onClick={toggleTheme}
               className="hidden md:flex p-3 rounded-2xl text-orange-500 hover:bg-stone-100/50 dark:hover:bg-stone-800/50 transition-all items-center shrink-0 w-full outline-none"
             >
               {theme === 'dark' ? <Sun className="w-5 h-5 shrink-0 mx-0" /> : <Moon className="w-5 h-5 shrink-0 mx-0" />}
@@ -543,7 +568,7 @@ export default function HabitTracker() {
             <div className="flex items-center gap-2 sm:gap-3">
               {/* Small top theme toggle — mobile only, desktop keeps the sidebar toggle */}
               <button
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                onClick={toggleTheme}
                 className="md:hidden p-2 rounded-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition-colors"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -1238,18 +1263,8 @@ const ErrorScreen = ({ error, theme, onRetry }) => (
 // CINEMATIC BACKGROUND (IMAGE + BLUR)
 // ============================================================================
 
-export const CinematicBackground = ({ theme = 'light' }) => {
-  return (
-    <>
-      <img
-        src={theme === 'dark' ? '/bg-dark.jpg' : '/bg-light.jpg'}
-        alt=""
-        aria-hidden="true"
-        className="fixed inset-0 w-full h-full object-cover -z-20 pointer-events-none select-none"
-      />
-      <div className={`fixed inset-0 backdrop-blur-[40px] -z-10 pointer-events-none transition-colors duration-700 ${theme === 'dark' ? 'bg-black/40' : 'bg-white/40'}`} />
-    </>
-  );
+export const CinematicBackground = ({ theme = 'dark' }) => {
+  return <ThemeBackground theme={theme} zClass="-z-10" />;
 };
 
 // ============================================================================
