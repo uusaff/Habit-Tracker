@@ -49,7 +49,7 @@ export default function NegativeHabitCard({
           <span className="text-2xl">{habit?.icon || '🔥'}</span>
           <div>
             <h3 className="font-bold text-stone-800 dark:text-white">{habit?.name || 'Habit'}</h3>
-            <span className="text-xs font-medium text-rose-500">Vice Tracker</span>
+            <span className="text-xs font-medium text-red-500">Vice Tracker</span>
           </div>
         </div>
       </div>
@@ -59,7 +59,7 @@ export default function NegativeHabitCard({
           key={daysSinceLast}
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className={`text-4xl font-black ${daysSinceLast === 0 ? 'text-rose-500' : 'text-stone-800 dark:text-white'}`}
+          className={`text-4xl font-black ${daysSinceLast === 0 ? 'text-red-500' : 'text-stone-800 dark:text-white'}`}
         >
           {daysSinceLast}
         </motion.span>
@@ -90,7 +90,7 @@ export default function NegativeHabitCard({
           >
             <button
               onClick={handleRelapse}
-              className="flex-1 px-4 py-2 rounded-xl bg-rose-500 text-white text-sm font-bold hover:bg-rose-600 transition-all shadow-lg shadow-rose-500/25"
+              className="flex-1 px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/25"
             >
               Confirm Relapse
             </button>
@@ -111,7 +111,7 @@ export default function NegativeHabitCard({
           >
             <button
               onClick={() => setConfirming(true)}
-              className="flex-1 px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 text-sm font-bold hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-all flex items-center justify-center gap-1.5"
+              className="flex-1 px-4 py-2 rounded-xl bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-sm font-bold hover:bg-red-100 dark:hover:bg-red-950/50 transition-all flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Relapse
             </button>

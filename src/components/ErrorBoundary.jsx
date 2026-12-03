@@ -30,8 +30,8 @@ export default class ErrorBoundary extends React.Component {
       return (
         <div className="min-h-screen bg-stone-50 dark:bg-stone-900 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-white dark:bg-stone-800 rounded-3xl shadow-2xl overflow-hidden border border-stone-200 dark:border-stone-700 p-8 text-center">
-            <div className="w-16 h-16 bg-rose-100 dark:bg-rose-900/30 rounded-2xl flex items-center justify-center mx-auto mb-6">
-              <AlertTriangle className="w-8 h-8 text-rose-500" />
+            <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <AlertTriangle className="w-8 h-8 text-red-500" />
             </div>
             
             <h1 className="text-2xl font-black text-stone-800 dark:text-white mb-2">
@@ -43,14 +43,14 @@ export default class ErrorBoundary extends React.Component {
 
             <button
               onClick={this.handleReset}
-              className="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-teal-500/25"
+              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-orange-500/25"
             >
               <RefreshCcw className="w-5 h-5" />
               Reload Application
             </button>
             
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <div className="mt-8 text-left bg-stone-100 dark:bg-stone-900 p-4 rounded-xl overflow-auto text-xs font-mono text-rose-500 max-h-48">
+              <div className="mt-8 text-left bg-stone-100 dark:bg-stone-900 p-4 rounded-xl overflow-auto text-xs font-mono text-red-500 max-h-48">
                 <p className="font-bold">{this.state.error.toString()}</p>
                 <p className="mt-2 text-stone-500 whitespace-pre-wrap">{this.state.errorInfo?.componentStack}</p>
               </div>

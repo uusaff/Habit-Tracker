@@ -6,7 +6,7 @@ export default function QuantitativeCheckinCell({
   value = 0,
   target = 100,
   unit = '',
-  color = { solid: 'bg-teal-500', text: 'text-teal-600', light: 'bg-teal-50' },
+  color = { solid: 'bg-orange-500', text: 'text-orange-600', light: 'bg-orange-50' },
   isFuture,
   isLocked,
   disabled,
@@ -36,7 +36,7 @@ export default function QuantitativeCheckinCell({
     setShowPopup(false);
   };
 
-  const strokeClass = pct >= 100 ? 'stroke-emerald-500' : 'stroke-teal-500';
+  const strokeClass = pct >= 100 ? 'stroke-red-600' : 'stroke-orange-500';
 
   return (
     <div className="relative flex items-center justify-center">
@@ -54,12 +54,12 @@ export default function QuantitativeCheckinCell({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSubmitValue()}
-              className="w-20 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-20 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-orange-500"
               autoFocus
             />
             <button
               onClick={handleSubmitValue}
-              className="px-3 py-1.5 rounded-xl bg-teal-500 text-white text-sm font-bold hover:bg-teal-600 transition-colors"
+              className="px-3 py-1.5 rounded-xl bg-orange-600 text-white text-sm font-bold hover:bg-orange-700 transition-colors"
             >
               Set
             </button>
@@ -71,7 +71,7 @@ export default function QuantitativeCheckinCell({
         disabled={idle}
         onClick={() => { if (!idle) onIncrement(); }}
         onContextMenu={(e) => { e.preventDefault(); handleLongPress(); }}
-        className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-teal-500/30 ${
+        className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-orange-500/30 ${
           idle ? 'opacity-30 cursor-not-allowed' : 'hover:scale-105 cursor-pointer'
         }`}
       >
@@ -94,7 +94,7 @@ export default function QuantitativeCheckinCell({
         {!idle && (
           <button
             onClick={(e) => { e.stopPropagation(); onDecrement(); }}
-            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-400 text-white flex items-center justify-center hover:bg-rose-500 transition-colors shadow-sm"
+            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm"
           >
             <Minus className="w-2.5 h-2.5" strokeWidth={3} />
           </button>

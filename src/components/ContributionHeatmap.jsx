@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 
-const CELL_SIZE = 12;
 const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 
 export default function ContributionHeatmap({
@@ -37,10 +36,10 @@ export default function ContributionHeatmap({
   const getIntensity = (value) => {
     if (!value) return 'bg-stone-100 dark:bg-stone-800';
     const ratio = value / Math.max(maxCount, 1);
-    if (ratio < 0.25) return 'bg-teal-200 dark:bg-teal-950';
-    if (ratio < 0.5) return 'bg-teal-300 dark:bg-teal-900';
-    if (ratio < 0.75) return 'bg-teal-400 dark:bg-teal-700';
-    return 'bg-teal-500 dark:bg-teal-500';
+    if (ratio < 0.25) return 'bg-orange-200 dark:bg-orange-950';
+    if (ratio < 0.5) return 'bg-orange-400 dark:bg-orange-800';
+    if (ratio < 0.75) return 'bg-orange-500 dark:bg-orange-600';
+    return 'bg-red-600 dark:bg-red-500';
   };
 
   const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -93,7 +92,7 @@ export default function ContributionHeatmap({
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: (wi * 7 + di) * 0.001, duration: 0.2 }}
                   title={`${dk}: ${count > 0 ? `${count} check${count > 1 ? 's' : ''}` : 'No activity'}`}
-                  className={`w-[${CELL_SIZE}px] h-[${CELL_SIZE}px] rounded-sm ${getIntensity(count)} ${isToday ? 'ring-2 ring-teal-400' : ''}`}
+                  className={`w-[12px] h-[12px] rounded-sm ${getIntensity(count)} ${isToday ? 'ring-2 ring-red-500' : ''}`}
                 />
               );
             })}
@@ -103,10 +102,10 @@ export default function ContributionHeatmap({
       <div className="flex items-center justify-end gap-1 mt-1.5">
         <span className="text-[8px] font-medium text-stone-400">Less</span>
         <div className="w-[10px] h-[10px] rounded-sm bg-stone-100 dark:bg-stone-800" />
-        <div className="w-[10px] h-[10px] rounded-sm bg-teal-200 dark:bg-teal-950" />
-        <div className="w-[10px] h-[10px] rounded-sm bg-teal-300 dark:bg-teal-900" />
-        <div className="w-[10px] h-[10px] rounded-sm bg-teal-400 dark:bg-teal-700" />
-        <div className="w-[10px] h-[10px] rounded-sm bg-teal-500 dark:bg-teal-500" />
+        <div className="w-[10px] h-[10px] rounded-sm bg-orange-200 dark:bg-orange-950" />
+        <div className="w-[10px] h-[10px] rounded-sm bg-orange-400 dark:bg-orange-800" />
+        <div className="w-[10px] h-[10px] rounded-sm bg-orange-500 dark:bg-orange-600" />
+        <div className="w-[10px] h-[10px] rounded-sm bg-red-600 dark:bg-red-500" />
         <span className="text-[8px] font-medium text-stone-400">More</span>
       </div>
     </div>

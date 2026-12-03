@@ -6,10 +6,23 @@ function dateKey(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-const BAR_COLORS = { teal: 'bg-teal-500', sky: 'bg-sky-500', emerald: 'bg-emerald-500', orange: 'bg-orange-500', rose: 'bg-rose-500', purple: 'bg-purple-500', amber: 'bg-amber-400' };
+const BAR_COLORS = {
+  orange: 'bg-orange-500',
+  red: 'bg-red-600',
+  black: 'bg-black dark:bg-stone-950',
+  white: 'bg-stone-800 dark:bg-white',
+  teal: 'bg-orange-500',
+  sky: 'bg-black dark:bg-stone-950',
+  emerald: 'bg-orange-500',
+  green: 'bg-orange-500',
+  rose: 'bg-red-600',
+  purple: 'bg-stone-800 dark:bg-white',
+  amber: 'bg-orange-500',
+  sand: 'bg-orange-500',
+};
 
-export default function HabitTrendMiniChart({ habitId, checkins, days = 28, colorKey = 'teal', isLoading }) {
-  const barColor = BAR_COLORS[colorKey] || 'bg-teal-500';
+export default function HabitTrendMiniChart({ habitId, checkins, days = 28, colorKey = 'orange', isLoading }) {
+  const barColor = BAR_COLORS[colorKey] || 'bg-orange-500';
 
   const bars = useMemo(() => {
     const now = new Date();

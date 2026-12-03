@@ -53,7 +53,7 @@ export default function ProjectedStreak({ currentStreak = 0, avgRate = 0, nextMi
               <div key={m.milestone} className="relative">
                 <div className="flex justify-between text-[10px] font-semibold mb-0.5">
                   <span className="text-stone-600 dark:text-stone-300">{name}</span>
-                  <span className="text-teal-600 dark:text-teal-400">
+                  <span className="text-orange-600 dark:text-orange-400">
                     {m.eta > 0 ? `${m.eta}d` : 'Due'}
                   </span>
                 </div>
@@ -62,7 +62,7 @@ export default function ProjectedStreak({ currentStreak = 0, avgRate = 0, nextMi
                     initial={{ width: 0 }}
                     animate={{ width: `${pct}%` }}
                     transition={{ duration: 0.8, ease: 'easeOut' }}
-                    className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-teal-500'}`}
+                    className={`h-full rounded-full ${pct >= 100 ? 'bg-red-600' : 'bg-orange-500'}`}
                   />
                 </div>
               </div>

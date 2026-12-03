@@ -79,9 +79,9 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
   const offset = circumference - ringPct * circumference;
 
   const metrics = [
-    { label: 'Consistency', value: `${score.consistency}%`, icon: TrendingUp, color: 'text-teal-500' },
-    { label: 'Streak Power', value: `${score.streak}%`, icon: Zap, color: 'text-amber-500' },
-    { label: 'Recovery', value: `${score.recovery}%`, icon: Clock, color: 'text-sky-500' },
+    { label: 'Consistency', value: `${score.consistency}%`, icon: TrendingUp, color: 'text-orange-500' },
+    { label: 'Streak Power', value: `${score.streak}%`, icon: Zap, color: 'text-red-500' },
+    { label: 'Recovery', value: `${score.recovery}%`, icon: Clock, color: 'text-black dark:text-white' },
   ];
 
   return (
@@ -92,7 +92,7 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
             <circle cx="32" cy="32" r="28" fill="none" className="stroke-stone-200 dark:stroke-stone-700" strokeWidth="4" />
             <motion.circle
               cx="32" cy="32" r="28" fill="none"
-              className="stroke-emerald-500"
+              className="stroke-orange-500"
               strokeWidth="4"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -107,13 +107,13 @@ export default function AccountabilityScore({ habits, checkins, today, isLoading
         </div>
         <div>
           <div className="flex items-center gap-1.5 mb-1 group relative">
-            <Shield className="w-4 h-4 text-emerald-500" />
+            <Shield className="w-4 h-4 text-red-500" />
             <span className="text-sm font-bold text-stone-700 dark:text-stone-300">Accountability Score</span>
             <Info className="w-3.5 h-3.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-help transition-colors" />
             <div className="absolute left-0 bottom-full mb-2 w-60 p-3 bg-stone-900 dark:bg-stone-800 text-stone-200 text-[11px] leading-relaxed font-medium rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl border border-stone-800 dark:border-stone-700">
-              <p className="mb-1.5"><strong className="text-teal-400">50% Consistency:</strong> Base completion rate.</p>
-              <p className="mb-1.5"><strong className="text-amber-400">30% Streak Power:</strong> Reward for chaining days.</p>
-              <p><strong className="text-sky-400">20% Recovery:</strong> Bouncing back from skips.</p>
+              <p className="mb-1.5"><strong className="text-orange-400">50% Consistency:</strong> Base completion rate.</p>
+              <p className="mb-1.5"><strong className="text-red-400">30% Streak Power:</strong> Reward for chaining days.</p>
+              <p><strong className="text-white">20% Recovery:</strong> Bouncing back from skips.</p>
             </div>
           </div>
           <p className="text-2xl font-black text-stone-800 dark:text-white">{score.overall}/100</p>

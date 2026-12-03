@@ -88,10 +88,10 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
         <div className="relative overflow-hidden rounded-xl bg-white/50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 p-3 sm:p-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-amber-500" />
+              <Target className="w-4 h-4 text-orange-500" />
               <span className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase tracking-widest">Active Challenge</span>
             </div>
-            <button onClick={() => setActiveChallenge(null)} className="text-[10px] font-semibold text-stone-400 hover:text-rose-500 transition-colors">Abandon</button>
+            <button onClick={() => setActiveChallenge(null)} className="text-[10px] font-semibold text-stone-400 hover:text-red-500 transition-colors">Abandon</button>
           </div>
           <p className="text-sm font-bold text-stone-800 dark:text-white mb-2">{activeChallenge.label}</p>
           <div className="w-full h-2 bg-stone-100 dark:bg-stone-700 rounded-full overflow-hidden mb-1">
@@ -99,7 +99,7 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ duration: 0.5 }}
-              className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
+              className={`h-full rounded-full ${pct >= 100 ? 'bg-red-600' : 'bg-orange-500'}`}
             />
           </div>
           <div className="flex items-center justify-between">
@@ -110,7 +110,7 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
                 animate={{ scale: 1 }}
                 whileHover={{ scale: 1.05 }}
                 onClick={claimReward}
-                className="px-3 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 shadow-lg shadow-emerald-500/25"
+                className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[10px] font-bold flex items-center gap-1 shadow-lg shadow-orange-500/25"
               >
                 <Trophy className="w-3 h-3" /> Claim
               </motion.button>
@@ -124,11 +124,11 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
             <button
               key={ch.id}
               onClick={() => setActiveChallenge(ch)}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900 hover:bg-white dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-800 hover:border-amber-300 dark:hover:border-amber-700 transition-all text-left group"
+              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900 hover:bg-white dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-800 hover:border-orange-400 dark:hover:border-orange-600 transition-all text-left group"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center">
-                  <Flame className="w-3.5 h-3.5 text-amber-500" />
+                <div className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-900/30 flex items-center justify-center">
+                  <Flame className="w-3.5 h-3.5 text-orange-500" />
                 </div>
                 <span className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">{ch.label}</span>
               </div>
@@ -136,7 +136,7 @@ export default function WeeklyChallenge({ habits, checkins, weekDates, todayKey,
             </button>
           ))}
           {completedChallenges.length > 0 && (
-            <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <p className="text-[10px] font-semibold text-orange-600 dark:text-orange-400">
               {completedChallenges.length} challenge{completedChallenges.length > 1 ? 's' : ''} completed
             </p>
           )}

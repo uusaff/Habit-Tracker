@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { auth, googleProvider } from './firebase';
 import { 
   createUserWithEmailAndPassword, 
@@ -11,7 +11,7 @@ import {
 } from 'firebase/auth';
 import { Sun, Moon, ArrowRight, Eye, EyeOff, Mail, Lock } from 'lucide-react';
 
-export default function LoginScreen() {
+export default function LoginScreen({ theme: controlledTheme, setTheme: setControlledTheme } = {}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
@@ -20,9 +20,11 @@ export default function LoginScreen() {
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
 
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'light';
+  const [localTheme, setLocalTheme] = useState(() => {
+    return localStorage.getItem('theme') || 'dark';
   });
+  const theme = controlledTheme ?? localTheme;
+  const setTheme = setControlledTheme ?? setLocalTheme;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -34,8 +36,9 @@ export default function LoginScreen() {
     setPersistence(auth, persistenceType).catch(err => console.error("Failed to set persistence:", err));
   }, [rememberMe]);
 
-  // Theme Logic
-  useEffect(() => {
+  // Theme Logic (when rendered standalone without parent theme control)
+  useLayoutEffect(() => {
+    if (controlledTheme !== undefined) return;
     const root = window.document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
@@ -43,7 +46,7 @@ export default function LoginScreen() {
       root.classList.remove('dark');
     }
     localStorage.setItem('theme', theme);
-  }, [theme]);
+  }, [theme, controlledTheme]);
 
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
@@ -124,21 +127,18 @@ export default function LoginScreen() {
   };
 
   return (
-    <div className="min-h-screen relative font-sans selection:bg-teal-500/30 overflow-y-auto bg-stone-50 dark:bg-stone-950 transition-colors duration-700">
+    <div className="min-h-screen relative font-sans selection:bg-orange-500/30 overflow-y-auto bg-white dark:bg-black transition-colors duration-700">
       
-      {/* Background Video */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="fixed inset-0 w-full h-full object-cover z-0"
-      >
-        <source src="/cropped_video.mp4" type="video/mp4" />
-      </video>
+      {/* Background Image */}
+      <img
+        src={theme === 'dark' ? '/bg-dark.jpg' : '/bg-light.jpg'}
+        alt=""
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-full object-cover z-0 pointer-events-none select-none"
+      />
 
-      {/* Global Background Overlay for Light/Dark Mode */}
-      <div className={`fixed inset-0 backdrop-blur-[40px] backdrop-grayscale z-0 pointer-events-none transition-colors duration-700 ${theme === 'dark' ? 'bg-black/40' : 'bg-white/80'}`} />
+      {/* Global Background Blur Overlay for Light/Dark Mode */}
+      <div className={`fixed inset-0 backdrop-blur-[40px] z-0 pointer-events-none transition-colors duration-700 ${theme === 'dark' ? 'bg-black/40' : 'bg-white/40'}`} />
 
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen flex flex-col md:flex-row">
@@ -150,29 +150,29 @@ export default function LoginScreen() {
               USAF's Tracker
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight mb-6 font-serif text-stone-900 dark:text-white transition-colors">
-              Design your future.
+              Build the life you actually want.
             </h1>
             <p className="text-stone-600 dark:text-stone-300 text-lg font-medium leading-relaxed max-w-sm transition-colors">
-              Whether you're writing code, lifting weights, or studying algorithms, track it all in a workspace that respects your focus.
+              Whether you're shipping code, pushing heavier weights, or grinding through algorithms, keep your logs in one quiet workspace built to stay out of your way.
             </p>
           </div>
 
           <div className="mt-16 md:mt-0">
             <div className="text-xs font-mono text-stone-500 dark:text-stone-300 uppercase tracking-widest mb-4 transition-colors leading-relaxed block overflow-visible">
-              Core Principles
+              How it works
             </div>
             <ul className="space-y-4 text-stone-900 dark:text-white text-base font-medium transition-colors">
-              <li className="flex items-center gap-3">
-                <ArrowRight className="w-5 h-5 text-stone-900 dark:text-white transition-colors"/>
-                Frictionless Logging
+              <li className="flex items-start gap-3">
+                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white transition-colors"/>
+                <span><strong className="font-bold">Fast logging:</strong> <span className="text-stone-600 dark:text-stone-300">Record a session in seconds, not menus.</span></span>
               </li>
-              <li className="flex items-center gap-3">
-                <ArrowRight className="w-5 h-5 text-stone-900 dark:text-white transition-colors"/>
-                Unbreakable Streaks
+              <li className="flex items-start gap-3">
+                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white transition-colors"/>
+                <span><strong className="font-bold">Streaks that hold:</strong> <span className="text-stone-600 dark:text-stone-300">Keep momentum going without guilt over a single off day.</span></span>
               </li>
-              <li className="flex items-center gap-3">
-                <ArrowRight className="w-5 h-5 text-stone-900 dark:text-white transition-colors"/>
-                Deep Analytics
+              <li className="flex items-start gap-3">
+                <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-stone-900 dark:text-white transition-colors"/>
+                <span><strong className="font-bold">Real patterns:</strong> <span className="text-stone-600 dark:text-stone-300">Spot where your time and energy actually go.</span></span>
               </li>
             </ul>
           </div>
@@ -206,12 +206,12 @@ export default function LoginScreen() {
             
             <form onSubmit={isResettingPassword ? handleResetPassword : handleAuth} className="space-y-4">
               {authError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-600 dark:bg-rose-500/20 dark:border-rose-500/50 dark:text-rose-200 text-sm font-medium px-4 py-3 rounded-lg transition-colors">
+                <div className="bg-red-50 border border-red-200 text-red-600 dark:bg-red-500/20 dark:border-red-500/50 dark:text-red-200 text-sm font-medium px-4 py-3 rounded-lg transition-colors">
                   {authError}
                 </div>
               )}
               {authMessage && (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-600 dark:bg-emerald-500/20 dark:border-emerald-500/50 dark:text-emerald-200 text-sm font-medium px-4 py-3 rounded-lg transition-colors">
+                <div className="bg-orange-50 border border-orange-200 text-orange-700 dark:bg-orange-500/20 dark:border-orange-500/50 dark:text-orange-200 text-sm font-medium px-4 py-3 rounded-lg transition-colors">
                   {authMessage}
                 </div>
               )}
@@ -229,7 +229,7 @@ export default function LoginScreen() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full pl-11 pr-4 py-3 rounded-lg border border-stone-300 dark:border-white/10 bg-white/80 dark:bg-[#2a2a2a] focus:bg-white dark:focus:bg-[#333333] focus:outline-none focus:border-teal-500 dark:focus:border-teal-400 transition-colors font-medium text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500"
+                    className="w-full pl-11 pr-4 py-3 rounded-lg border border-stone-300 dark:border-white/10 bg-white/80 dark:bg-[#2a2a2a] focus:bg-white dark:focus:bg-[#333333] focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors font-medium text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500"
                     placeholder="you@example.com"
                   />
                 </div>
@@ -256,7 +256,7 @@ export default function LoginScreen() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full pl-11 pr-11 py-3 rounded-lg border border-stone-300 dark:border-white/10 bg-white/80 dark:bg-[#2a2a2a] focus:bg-white dark:focus:bg-[#333333] focus:outline-none focus:border-teal-500 dark:focus:border-teal-400 transition-colors font-medium text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500"
+                      className="w-full pl-11 pr-11 py-3 rounded-lg border border-stone-300 dark:border-white/10 bg-white/80 dark:bg-[#2a2a2a] focus:bg-white dark:focus:bg-[#333333] focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors font-medium text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500"
                       placeholder="••••••••"
                     />
                     <button
@@ -277,7 +277,7 @@ export default function LoginScreen() {
                     id="rememberMe" 
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-stone-300 dark:border-white/10 bg-white dark:bg-[#2a2a2a] text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 cursor-pointer transition-colors"
+                    className="w-4 h-4 rounded border-stone-300 dark:border-white/10 bg-white dark:bg-[#2a2a2a] text-orange-500 focus:ring-orange-500/30 focus:ring-offset-0 cursor-pointer transition-colors"
                   />
                   <label htmlFor="rememberMe" className="text-sm font-medium text-stone-600 dark:text-stone-300 cursor-pointer select-none transition-colors">
                     Remember Me
