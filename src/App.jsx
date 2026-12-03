@@ -55,6 +55,15 @@ const COLORS = {
     ring: 'focus:ring-red-500/30',
     checkText: 'text-white',
   },
+  green: {
+    solid: 'bg-green-600 border-green-600',
+    swatch: 'bg-green-600 border border-green-700',
+    light: 'bg-green-50 dark:bg-green-500/20',
+    text: 'text-green-700 dark:text-green-400',
+    border: 'border-green-200 dark:border-green-800',
+    ring: 'focus:ring-green-500/30',
+    checkText: 'text-white',
+  },
   black: {
     solid: 'bg-black border-black dark:bg-stone-950 dark:border-stone-700',
     swatch: 'bg-black border border-stone-600',
@@ -74,10 +83,9 @@ const COLORS = {
     checkText: 'text-black',
   },
 };
-const COLOR_KEYS = ['orange', 'red', 'black', 'white'];
+const COLOR_KEYS = ['orange', 'red', 'green', 'black', 'white'];
 const LEGACY_COLOR_MAP = {
   teal: 'orange',
-  green: 'orange',
   sand: 'orange',
   rose: 'red',
   sky: 'black',
@@ -782,7 +790,7 @@ export default function HabitTracker() {
                 <div className="space-y-8">
                   {/* Weekly Header */}
                   <div className="flex items-center mb-2 px-1 sm:px-2">
-                    <div className="w-16 sm:w-48 shrink-0" />
+                    <div className="w-28 sm:w-56 md:w-64 shrink-0" />
                     {weekDates.map((d, i) => {
                       const isToday = dateKey(d) === todayKey;
                       return (
@@ -808,21 +816,21 @@ export default function HabitTracker() {
                           return (
                             <div key={habit.id}>
                               <div className="flex items-center bg-white/60 dark:bg-stone-800/50 hover:bg-white dark:hover:bg-stone-800 rounded-2xl p-2 sm:p-3 transition-colors border border-transparent hover:border-stone-200 dark:hover:border-stone-700 group shadow-sm">
-                                <div className="w-16 sm:w-48 shrink-0 flex items-center gap-1.5 sm:gap-3 pr-1 sm:pr-2">
+                                <div className="relative w-28 sm:w-56 md:w-64 shrink-0 flex items-center gap-2 sm:gap-3 pr-2">
                                   <div className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl ${color.light} flex items-center justify-center shrink-0`}>
                                     <Icon className={`w-3.5 h-3.5 sm:w-5 sm:h-5 ${color.text}`} />
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <button onClick={() => setExpandedHabitId(isExpanded ? null : habit.id)} className="text-left w-full">
-                                      <p className="text-[11px] sm:text-sm font-bold text-stone-800 dark:text-stone-100 truncate">{habit.name}</p>
+                                      <p className="text-xs sm:text-sm font-bold text-stone-800 dark:text-stone-100 leading-snug break-words">{habit.name}</p>
                                       <div className="hidden sm:flex items-center gap-2 mt-0.5">
                                         {streak > 0 && <span className="text-[10px] font-semibold text-orange-500 flex items-center gap-0.5 bg-orange-50 dark:bg-orange-900/30 px-1.5 py-0.5 rounded">{streak} Day Streak</span>}
                                       </div>
                                     </button>
                                   </div>
-                                  <div className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity items-center gap-1">
-                                    <button onClick={() => { setEditingHabit(habit); setShowAddForm(true); }} className="p-1.5 text-stone-400 hover:text-orange-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Edit3 className="w-3.5 h-3.5" /></button>
-                                    <button data-sound="none" onClick={() => handleDeleteHabit(habit.id)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Trash2 className="w-3.5 h-3.5" /></button>
+                                  <div className="hidden sm:flex items-center gap-1 absolute right-1 top-1/2 -translate-y-1/2 bg-white/95 dark:bg-stone-800/95 border border-stone-200 dark:border-stone-700 rounded-xl px-1 py-0.5 shadow-sm opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity">
+                                    <button onClick={() => { setEditingHabit(habit); setShowAddForm(true); }} aria-label="Edit habit" className="p-1.5 text-stone-500 hover:text-orange-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Edit3 className="w-3.5 h-3.5" /></button>
+                                    <button data-sound="none" onClick={() => handleDeleteHabit(habit.id)} aria-label="Delete habit" className="p-1.5 text-stone-500 hover:text-red-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700"><Trash2 className="w-3.5 h-3.5" /></button>
                                   </div>
                                 </div>
 
@@ -859,7 +867,7 @@ export default function HabitTracker() {
                                     animate={{ height: 'auto', opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
                                     transition={{ duration: 0.2 }}
-                                    className="overflow-hidden pl-16 sm:pl-48 pr-2 sm:pr-3 pb-2"
+                                    className="overflow-hidden pl-28 sm:pl-56 md:pl-64 pr-2 sm:pr-3 pb-2"
                                   >
                                     <HabitTrendMiniChart
                                       habitId={habit.id}
@@ -884,7 +892,7 @@ export default function HabitTracker() {
                  <div className="overflow-x-auto pb-4">
                   <div className="min-w-max">
                     <div className="flex mb-4">
-                      <div className="w-40 shrink-0" />
+                      <div className="w-44 sm:w-52 shrink-0" />
                       {monthDates.map(d => (
                         <div key={d.getDate()} className={`w-7 text-center text-[10px] font-bold ${dateKey(d) === todayKey ? 'text-orange-500' : 'text-stone-400'}`}>{d.getDate()}</div>
                       ))}
@@ -895,9 +903,9 @@ export default function HabitTracker() {
                         const color = getHabitColor(habit.color);
                         return (
                           <div key={habit.id} className="flex items-center hover:bg-white/50 dark:hover:bg-stone-800/50 p-1 rounded-xl transition-colors">
-                            <div className="w-40 shrink-0 flex items-center gap-2">
-                              <Icon className={`w-4 h-4 ${color.text}`} />
-                              <span className="text-xs font-semibold truncate">{habit.name}</span>
+                            <div className="w-44 sm:w-52 shrink-0 flex items-center gap-2 pr-2">
+                              <Icon className={`w-4 h-4 shrink-0 ${color.text}`} />
+                              <span className="text-xs font-semibold leading-snug break-words">{habit.name}</span>
                             </div>
                             {monthDates.map(d => {
                               const k = dateKey(d);
